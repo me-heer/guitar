@@ -1,0 +1,172 @@
+// The lesson player: one step at a time. Explain, try, check, move on.
+import { h, mount } from '../dom.js';
+import { silence } from '../audio.js';
+import { fretboard } from '../fretboard.js';
+import { flushLeave } from '../lifecycle.js';
+import { tapNeed, tapTargets } from '../lessonLogic.js';
+import { dayKey, store } from '../store.js';
+import { midiAt, namer, pretty } from '../theory.js';
+import { paras, rich } from '../ui.js';
+import { LESSON_ORDER, stageOfLesson } from '../data/curriculum.js';
+import { TRACKS, lessonById } from '../data/lessons/index.js';
+
+const KIND_LABEL = { read: 'Learn', do: 'Your turn', choice: 'Quick check', tap: 'Find it' };
+const shown = (step) => step.show && h('div', { class: 'show stack' }, step.show());
+
+function readStep(step, { ready }) {
+  ready();
+  return [paras(step.text), shown(step)];
+}
+
+function doStep(step, { ready, unready }) {
+  const boxes = step.checks.map(() => h('input', { type: 'checkbox', onchange: () => (boxes.every((b) => b.checked) ? ready() : unready()) }));
+  return [
+    paras(step.text),
+    shown(step),
+    h('fieldset', { class: 'checks' }, h('legend', null, 'Tick each one when it is true'),
+      step.checks.map((text, i) => h('label', { class: 'check' }, boxes[i], h('span', null, rich(text))))),
+  ];
+}
+
+function choiceStep(step, { ready, miss }) {
+  const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
+  const buttons = step.options.map((text, i) => h('button', {
+    type: 'button', class: 'option',
+    onclick: () => {
+      if (i === step.answer) {
+        for (const button of buttons) button.disabled = true;
+        buttons[i].classList.add('good');
+        feedback.className = 'feedback good';
+        mount(feedback, h('strong', null, 'Correct. '), rich(step.why), step.after && h('div', { class: 'after' }, step.after()));
+        ready();
+      } else {
+        buttons[i].disabled = true;
+        buttons[i].classList.add('bad');
+        feedback.className = 'feedback bad';
+        mount(feedback, 'Not that one. Have another go.');
+        miss();
+      }
+    },
+  }, rich(text)));
+  return [h('p', { class: 'q' }, rich(step.q)), shown(step), h('div', { class: 'options' }, buttons), feedback];
+}
+
+function tapStep(step, { ready, miss }) {
+  const targets = tapTargets(step);
+  const need = tapNeed(step);
+  const base = typeof step.marks === 'function' ? step.marks() : step.marks ?? [];
+  const nameOf = namer(step.find?.notes ?? []);
+  const noteAt = (string, fret) => pretty(nameOf(midiAt(string, fret)));
+  const found = [];
+  const fb = fretboard(step.board);
+  const count = h('span', { class: 'legend' });
+  const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
+  const paint = () => {
+    fb.show([...base, ...found.map((c) => ({ ...c, label: noteAt(c.string, c.fret), kind: 'good' }))]);
+    count.textContent = need > 1 ? `${found.length} of ${need} found` : '';
+  };
+  fb.onTap = ({ string, fret }) => {
+    if (found.length >= need) return;
+    const hit = targets.find((t) => t.string === string && t.fret === fret);
+    if (!hit) {
+      miss();
+      fb.flash(string, fret, 'bad', noteAt(string, fret), 900);
+      feedback.className = 'feedback bad';
+      mount(feedback, `That is ${noteAt(string, fret)}: string ${6 - string}, ${fret ? `fret ${fret}` : 'open'}. Try again.`);
+      return;
+    }
+    if (!found.includes(hit)) found.push(hit);
+    paint();
+    if (found.length >= need) {
+      feedback.className = 'feedback good';
+      mount(feedback, h('strong', null, 'Correct. '), rich(step.why), step.after && h('div', { class: 'after' }, step.after()));
+      ready();
+    } else {
+      feedback.className = 'feedback';
+      mount(feedback, 'Yes. Keep going.');
+    }
+  };
+  paint();
+  return [h('p', { class: 'q' }, rich(step.q)), shown(step), fb.el, count, feedback];
+}
+
+const RENDER = { read: readStep, do: doStep, choice: choiceStep, tap: tapStep };
+
+export function lessonView({ parts }) {
+  const lesson = lessonById(parts[1]);
+  if (!lesson) return h('div', { class: 'stack' }, h('h1', null, 'Lesson not found'), h('a', { class: 'btn', href: '#/learn' }, 'All lessons'));
+
+  const saved = store.state.lessons[lesson.id] ?? {};
+  const review = Boolean(saved.done);
+  const stage = stageOfLesson(lesson.id);
+  const missed = new Set(saved.missed ?? []);
+  let index = review ? 0 : Math.min(saved.step ?? 0, lesson.steps.length - 1);
+  const root = h('article', { class: 'lesson stack' });
+
+  const head = () => h('header', { class: 'lesson-head' },
+    h('a', { class: 'back', href: '#/learn' }, '← Lessons'),
+    h('p', { class: 'eyebrow' }, `Stage ${stage?.id ?? ''} · ${TRACKS[lesson.track]} · about ${lesson.minutes} min`),
+    h('h1', null, lesson.title),
+    h('ol', { class: 'dots', 'aria-label': `Step ${index + 1} of ${lesson.steps.length}` },
+      lesson.steps.map((_, i) => h('li', { class: i < index ? 'done' : i === index ? 'now' : '' }))));
+
+  const move = (to) => {
+    index = to;
+    store.update((s) => { s.lessons[lesson.id] = { ...s.lessons[lesson.id], step: to }; });
+    show();
+  };
+
+  const finish = () => {
+    flushLeave();
+    silence();
+    store.update((s) => { s.lessons[lesson.id] = { done: true, at: dayKey(), step: 0 }; });
+    store.updateToday((day) => { day.lessons = (day.lessons || 0) + 1; });
+    const checks = lesson.steps.filter((s) => s.kind === 'choice' || s.kind === 'tap').length;
+    const next = lessonById(LESSON_ORDER.find((id) => !store.state.lessons[id]?.done));
+    mount(root,
+      h('section', { class: 'card stack done-card' },
+        h('p', { class: 'eyebrow' }, 'Lesson complete'),
+        h('h1', null, lesson.title),
+        !review && checks > 0 && h('p', null, `Checks right first time: ${checks - missed.size} of ${checks}.`,
+          missed.size > 0 && ' Repeat the lesson in a day or two and see if you get them all.'),
+        h('p', null, 'The “your turn” steps are worth repeating in your daily routine until they feel easy.'),
+        h('div', { class: 'row' },
+          next && h('a', { class: 'btn primary', href: `#/learn/${next.id}` }, `Next: ${next.title}`),
+          h('a', { class: 'btn', href: '#/' }, 'Back to today'))));
+    window.scrollTo(0, 0);
+  };
+
+  function show() {
+    flushLeave();
+    silence();
+    const step = lesson.steps[index];
+    const last = index === lesson.steps.length - 1;
+    const next = h('button', {
+      type: 'button', class: 'btn primary', disabled: true,
+      onclick: () => (last ? finish() : move(index + 1)),
+    }, last ? 'Finish lesson' : 'Continue');
+    const ctx = {
+      ready: () => { next.disabled = false; },
+      unready: () => { next.disabled = review ? false : true; },
+      miss: () => {
+        if (review || missed.has(index)) return;
+        missed.add(index);
+        store.update((s) => { s.lessons[lesson.id] = { ...s.lessons[lesson.id], step: index, missed: [...missed] }; });
+      },
+    };
+    const body = RENDER[step.kind](step, ctx);
+    if (review) next.disabled = false;
+    mount(root, head(),
+      h('section', { class: `step step-${step.kind} stack` },
+        h('p', { class: 'eyebrow' }, `${KIND_LABEL[step.kind]} · step ${index + 1} of ${lesson.steps.length}`),
+        h('h2', null, step.title),
+        body),
+      h('div', { class: 'step-nav' },
+        index > 0 ? h('button', { type: 'button', class: 'btn', onclick: () => move(index - 1) }, 'Back') : h('span'),
+        next));
+    window.scrollTo(0, 0);
+  }
+
+  show();
+  return root;
+}

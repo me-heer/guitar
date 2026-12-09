@@ -1,0 +1,12 @@
+{
+  "name": "guitar-coach",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A daily guitar teacher that runs in the browser: lessons, fretboard, chords, rhythm, drills and a practice plan.",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}
