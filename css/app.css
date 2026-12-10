@@ -73,7 +73,7 @@ button, select, input { font: inherit; color: inherit; }
 .icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .icon .fill { fill: currentColor; stroke: none; }
 .side-extra { display: none; }
-#view { padding: 34px clamp(16px, 4vw, 48px) 80px; max-width: 980px; width: 100%; outline: none; }
+#view { padding: 34px clamp(16px, 4vw, 48px) 80px; max-width: 1160px; width: 100%; margin-inline: auto; outline: none; }
 
 .stack { display: grid; gap: 14px; min-width: 0; }
 .stack-l { display: grid; gap: 24px; min-width: 0; }
