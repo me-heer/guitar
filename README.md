@@ -32,8 +32,8 @@ per browser, so use **Progress → Export / Import** to move it between devices.
 The app is live at <https://guitar.mihirj.in>, served by GitHub Pages from
 <https://github.com/me-heer/guitar>. Pushing to `main` deploys within a minute or two, with
 no test step, so run `npm test` before pushing. The DNS record for
-`guitar.mihirj.in` in Cloudflare is a proxied CNAME to `me-heer.github.io`, so Cloudflare
-serves HTTPS and caches JS and CSS for up to 4 hours; purge its cache after a deploy to see changes at once.
+`guitar.mihirj.in` in Cloudflare is a DNS-only CNAME to `me-heer.github.io`, so GitHub serves HTTPS
+with its own certificate.
 
 ## What is in it
 
