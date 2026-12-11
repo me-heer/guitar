@@ -1,6 +1,6 @@
 // Chord lessons: open chords, changes, 7ths, power chords and barre chords.
 import { ampPanel } from '../../amp.js';
-import { chords, go, hear, hearChord, row, shaped, strumDemo, tabDemo } from '../../kit.js';
+import { art, chords, go, hear, hearChord, row, shaped, strumDemo, tabDemo } from '../../kit.js';
 import { strum } from '../../audio.js';
 import { changeTip, chordByName, voicingMidis } from '../chords.js';
 
@@ -215,7 +215,8 @@ export default [
           '**Thumb low** on the back of the neck, opposite finger 1 or 2.',
           '**Pull back with the arm**, elbow close to your side, rather than squeezing with the thumb.',
           'Begin at **fret 5**, where the strings are softer than at fret 1. Expect two or three weeks before every string rings. Practise in short bursts and stop when the hand aches.',
-        ] },
+        ],
+        show: () => art('barre', 'Looking along the neck: finger 1 lies flat across all six strings, the thumb sits low on the back of the neck, and the arm pulls back.') },
       { kind: 'do', title: 'Play A as a barre chord',
         text: ['Barre fret 5. Finger 3: string 5, fret 7. Finger 4: string 4, fret 7. Finger 2: string 3, fret 6.'],
         show: () => shaped(['E', 'A']),

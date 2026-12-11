@@ -97,6 +97,9 @@ export function metro(bpm, sub = 1) {
   return metronomePanel({ compact: true });
 }
 
+/** A drawing from assets/art, for steps that would otherwise only describe something in words. */
+export const art = (name, alt, cls = '') => h('img', { class: `art ${cls}`.trim(), src: `assets/art/${name}.svg`, alt, loading: 'lazy' });
+
 export const go = (label, href) => h('a', { class: 'btn link', href }, label, h('span', { 'aria-hidden': 'true' }, ' →'));
 
 /** The notes of a scale in a line with the step sizes between them: C –W– D –W– E –H– F … */

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 500" font-family="system-ui, -apple-system, Segoe UI, sans-serif" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M120 180 H480 C480 300 390 340 300 340 C210 340 120 300 120 180Z" fill="#a8774f" stroke="#1d1612" stroke-width="6"/>
+  <rect x="120" y="150" width="360" height="32" rx="4" fill="#38231a" stroke="#1d1612" stroke-width="6"/>
+  <g fill="#c9c2b8" stroke="#1d1612" stroke-width="3">
+    <circle cx="150" cy="141" r="9"/><circle cx="210" cy="141" r="8"/><circle cx="270" cy="141" r="7"/>
+    <circle cx="330" cy="141" r="6"/><circle cx="390" cy="141" r="5"/><circle cx="450" cy="141" r="5"/>
+  </g>
+  <g fill="none" stroke="#1d1612" stroke-width="54">
+    <path d="M565 330 C565 210 530 112 470 110 L145 110"/>
+    <path d="M585 395 C500 398 390 385 315 362"/>
+  </g>
+  <ellipse cx="600" cy="370" rx="78" ry="66" fill="#fcf7ed" stroke="#1d1612" stroke-width="7"/>
+  <path d="M565 330 C565 210 530 112 470 110 L145 110" fill="none" stroke="#d4501a" stroke-width="40"/>
+  <path d="M585 395 C500 398 390 385 315 362" fill="none" stroke="#fcf7ed" stroke-width="40"/>
+    <g stroke="#d4501a" stroke-width="7" fill="#d4501a">
+    <path d="M690 300 V420" fill="none"/><path d="M676 410 L690 436 L704 410Z" stroke-width="3"/>
+  </g>
+  <g fill="#1d1612" font-size="28" font-weight="700">
+    <text x="128" y="200" fill="#fcf7ed" font-size="20" font-family="ui-monospace, Menlo, monospace">6</text>
+    <text x="458" y="200" fill="#fcf7ed" font-size="20" font-family="ui-monospace, Menlo, monospace">1</text>
+    <text x="10" y="40">Finger 1 flat across all six strings,</text>
+    <text x="10" y="70" font-weight="400" font-size="23">rolled a little onto its bony outer edge</text>
+    <text x="20" y="440">Thumb low, opposite finger 1</text>
+    <text x="712" y="490" font-size="23" text-anchor="end">Pull back with the arm</text>
+  </g>
+  <path d="M230 412 L300 366" stroke="#1d1612" stroke-width="3" fill="none"/>
+</svg>

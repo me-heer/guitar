@@ -270,6 +270,9 @@ h2.q { font-size: 1.45rem; }
 .chord-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .chord-card { display: grid; justify-items: center; gap: 2px; width: 118px; padding: 8px 4px 4px; border: 1.5px solid var(--ink); border-radius: 13px; background: #fffaf1; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
 .show .chord-card { width: 150px; }
+.art { display: block; width: 100%; max-width: 520px; height: auto; }
+.art.wide { max-width: 680px; }
+.art.tall { max-width: 320px; }
 .chord-card.on { background: var(--gold-soft); box-shadow: 0 3px 0 var(--accent); border-color: var(--accent); }
 .chord-card:active { transform: translateY(3px); box-shadow: none; }
 .chord-name { font: 660 1.15rem var(--display); }

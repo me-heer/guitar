@@ -3,7 +3,7 @@
 // choice (pick an answer), tap (answer on the fretboard).
 import { ampPanel } from '../../amp.js';
 import { tuner } from '../../tuner.js';
-import { board, chords, go, m, metro, noteChips, notesBoard, strumDemo, tabDemo, tabOf } from '../../kit.js';
+import { art, board, chords, go, m, metro, noteChips, notesBoard, strumDemo, tabDemo, tabOf } from '../../kit.js';
 import { changeTip } from '../chords.js';
 
 export default [
@@ -14,7 +14,8 @@ export default [
         text: [
           'Your Pacifica has three areas. The **body** holds the pickups (the magnets that hear the strings), the bridge, a volume knob, a tone knob and a five-way switch. The **neck** has the metal **frets**. The **headstock** has six tuning pegs.',
           'For now: turn the guitar’s **volume and tone knobs all the way up** and put the **switch in the middle**. You will learn what the switch does in the Gear screen.',
-        ] },
+        ],
+        show: () => art('guitar-parts', 'An electric guitar with the headstock, tuning pegs, neck, frets, body, pickups, bridge, knobs and switch labelled.', 'wide') },
       { kind: 'read', title: 'Six strings, numbered 1 to 6',
         text: [
           'The **thickest** string is **string 6**. It sounds lowest and is nearest your face. The **thinnest** is **string 1**, nearest the floor.',
@@ -60,12 +61,17 @@ export default [
           'Sit on a chair without arms. Rest the curve of the guitar on your **right thigh** and let the body lean against your stomach. Angle the neck slightly **upward**, not flat like a table.',
           'Keep shoulders loose and your back tall. Don’t tilt the guitar back to see the frets; lean your head forward a little instead. Wearing the strap while sitting keeps the guitar in the same place when you stand.',
           '_(This app assumes a right-handed guitar: left hand frets, right hand picks. Left-handed guitar? Swap the hands.)_',
-        ] },
+        ],
+        show: () => art('sitting', 'A player sitting tall on an armless chair, guitar resting on the right thigh, neck angled slightly up.', 'tall') },
       { kind: 'read', title: 'The fretting hand',
         text: [
           'Fingers are numbered **1 index, 2 middle, 3 ring, 4 pinky**.',
           'Put your **thumb on the back of the neck**, roughly behind finger 2. Curve your fingers like you are holding a ball and press with the **fingertips**, so each finger stands up and doesn’t lean on the next string.',
           'Press **just behind the fret wire**, close to it. That spot needs the least force and gives the cleanest note.',
+        ],
+        show: () => [
+          art('fretting-hand', 'Looking along the neck: the thumb rests on the back of the neck and a curved finger arches over to press one string with its tip.'),
+          art('fret-placement', 'Three fingertips on a string: just behind the fret is right, halfway between frets buzzes, on top of the fret sounds dull.'),
         ] },
       { kind: 'choice', title: 'Check', q: 'Where should your fingertip press?',
         options: ['Halfway between two frets', 'Right on top of the metal fret', 'Just behind the fret wire, close to it'], answer: 2,

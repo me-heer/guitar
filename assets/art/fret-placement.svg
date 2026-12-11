@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="700" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="20" y="196" width="680" height="44" rx="6" fill="#38231a" stroke="#1d1612" stroke-width="6"/>
+  <g fill="#c9c2b8" stroke="#1d1612" stroke-width="5">
+    <rect x="108" y="170" width="24" height="30" rx="10"/>
+    <rect x="588" y="170" width="24" height="30" rx="10"/>
+  </g>
+  <line x1="20" y1="166" x2="700" y2="166" stroke="#1d1612" stroke-width="5"/>
+  <g stroke="#1d1612" stroke-width="6">
+    <path d="M330 20 V130 a30 30 0 0 0 60 0 V20" fill="#fcf7ed"/>
+    <path d="M570 20 V138 a30 30 0 0 0 60 0 V20" fill="#fcf7ed"/>
+    <path d="M520 20 V130 a30 30 0 0 0 60 0 V20" fill="#d4501a" transform="translate(-30 0)"/>
+  </g>
+  <g font-size="30" text-anchor="middle">
+    <text x="520" y="280" fill="#1b7a52">✓ Here</text>
+    <text x="520" y="312" fill="#1d1612" font-weight="400" font-size="24">behind fret</text>
+    <text x="360" y="280" fill="#b3261e">✗ Buzzes</text>
+    <text x="360" y="312" fill="#1d1612" font-weight="400" font-size="24">too far back</text>
+    <text x="712" y="280" fill="#b3261e" text-anchor="end">✗ Dull</text>
+    <text x="712" y="312" fill="#1d1612" font-weight="400" font-size="24" text-anchor="end">on the fret</text>
+  </g>
+</svg>
