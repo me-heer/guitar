@@ -59,6 +59,7 @@ export function tabPlayer({ id, steps, stepsPerBeat = 2, perBar = 8, bpm = 60, s
   const damp = (time) => { for (const voice of Object.values(voices)) voice.stop(time); };
   const clear = () => { for (const col of cols) col.classList.remove('now'); };
   let useClick = true;
+  let useNotes = true;
 
   const clock = new Clock({
     stepsPerBeat,
@@ -75,7 +76,7 @@ export function tabPlayer({ id, steps, stepsPerBeat = 2, perBar = 8, bpm = 60, s
       const at = swing && stepsPerBeat === 2 && i % 2 === 1 ? time + 60 / clock.bpm / 6 : time;
       const step = all[i];
       if (step.rest) damp(at);
-      for (const [string, fret] of step.n ?? []) {
+      for (const [string, fret] of useNotes ? step.n ?? [] : []) {
         voices[string]?.stop(at);
         voices[string] = pluck(midiAt(6 - string, fret), {
           when: at, duration: 1.3, gain: step.tech === 'h' || step.tech === 'p' ? 0.3 : 0.45, bend: step.tech === 'b' ? 2 : 0,
@@ -99,9 +100,11 @@ export function tabPlayer({ id, steps, stepsPerBeat = 2, perBar = 8, bpm = 60, s
   const paintBest = () => { const top = bestOf('tempo', id, 'bpm'); best.textContent = top ? `Best clean tempo: ${top} BPM` : ''; };
   const clickToggle = h('label', { class: 'check inline' },
     h('input', { type: 'checkbox', checked: true, onchange: (e) => { useClick = e.target.checked; } }), 'Click');
+  const notesToggle = h('label', { class: 'check inline' },
+    h('input', { type: 'checkbox', checked: true, onchange: (e) => { useNotes = e.target.checked; if (!useNotes) damp(); } }), 'Notes');
   const { el: controls } = transport({
     clock, bpm, onStop: () => { damp(); clear(); status.textContent = ''; },
-    extra: [clickToggle, status],
+    extra: [clickToggle, notesToggle, status],
   });
   if (record) paintBest();
 
