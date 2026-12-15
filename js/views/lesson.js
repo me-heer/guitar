@@ -18,8 +18,12 @@ function readStep(step, { ready }) {
   return [paras(step.text), shown(step)];
 }
 
-function doStep(step, { ready, unready }) {
-  const boxes = step.checks.map(() => h('input', { type: 'checkbox', onchange: () => (boxes.every((b) => b.checked) ? ready() : unready()) }));
+function doStep(step, { ready, unready, ticks, tick }) {
+  const boxes = step.checks.map((_, i) => h('input', {
+    type: 'checkbox', checked: Boolean(ticks[i]),
+    onchange: () => { tick(boxes.map((b) => b.checked)); if (boxes.every((b) => b.checked)) ready(); else unready(); },
+  }));
+  if (boxes.every((b) => b.checked)) ready();
   return [
     paras(step.text),
     shown(step),
@@ -28,17 +32,20 @@ function doStep(step, { ready, unready }) {
   ];
 }
 
-function choiceStep(step, { ready, miss }) {
+function choiceStep(step, { ready, miss, passed }) {
   const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
+  const correct = () => {
+    for (const button of buttons) button.disabled = true;
+    buttons[step.answer].classList.add('good');
+    feedback.className = 'feedback good';
+    mount(feedback, h('strong', null, 'Correct. '), rich(step.why), step.after && h('div', { class: 'after' }, step.after()));
+    ready();
+  };
   const buttons = step.options.map((text, i) => h('button', {
     type: 'button', class: 'option',
     onclick: () => {
       if (i === step.answer) {
-        for (const button of buttons) button.disabled = true;
-        buttons[i].classList.add('good');
-        feedback.className = 'feedback good';
-        mount(feedback, h('strong', null, 'Correct. '), rich(step.why), step.after && h('div', { class: 'after' }, step.after()));
-        ready();
+        correct();
       } else {
         buttons[i].disabled = true;
         buttons[i].classList.add('bad');
@@ -48,16 +55,17 @@ function choiceStep(step, { ready, miss }) {
       }
     },
   }, rich(text)));
+  if (passed) correct();
   return [h('p', { class: 'q' }, rich(step.q)), shown(step), h('div', { class: 'options' }, buttons), feedback];
 }
 
-function tapStep(step, { ready, miss }) {
+function tapStep(step, { ready, miss, passed }) {
   const targets = tapTargets(step);
   const need = tapNeed(step);
   const base = typeof step.marks === 'function' ? step.marks() : step.marks ?? [];
   const nameOf = namer(step.find?.notes ?? []);
   const noteAt = (string, fret) => pretty(nameOf(midiAt(string, fret)));
-  const found = [];
+  const found = passed ? targets.slice(0, need) : [];
   const fb = fretboard(step.board);
   const count = h('span', { class: 'legend' });
   const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
@@ -87,6 +95,11 @@ function tapStep(step, { ready, miss }) {
     }
   };
   paint();
+  if (passed) {
+    feedback.className = 'feedback good';
+    mount(feedback, h('strong', null, 'Correct. '), rich(step.why), step.after && h('div', { class: 'after' }, step.after()));
+    ready();
+  }
   return [h('p', { class: 'q' }, rich(step.q)), shown(step), fb.el, count, feedback];
 }
 
@@ -100,6 +113,8 @@ export function lessonView({ parts }) {
   const review = Boolean(saved.done);
   const stage = stageOfLesson(lesson.id);
   const missed = new Set(saved.missed ?? []);
+  const passed = new Set(saved.passed ?? []);
+  const ticks = saved.ticks ?? {};
   let index = review ? 0 : Math.min(saved.step ?? 0, lesson.steps.length - 1);
   const root = h('article', { class: 'lesson stack' });
 
@@ -119,7 +134,7 @@ export function lessonView({ parts }) {
   const finish = () => {
     flushLeave();
     silence();
-    store.update((s) => { s.lessons[lesson.id] = { done: true, at: dayKey(), step: 0 }; });
+    store.update((s) => { s.lessons[lesson.id] = { ...s.lessons[lesson.id], done: true, at: dayKey(), step: 0 }; });
     store.updateToday((day) => { day.lessons = (day.lessons || 0) + 1; });
     const checks = lesson.steps.filter((s) => s.kind === 'choice' || s.kind === 'tap').length;
     const next = lessonById(LESSON_ORDER.find((id) => !store.state.lessons[id]?.done));
@@ -145,13 +160,23 @@ export function lessonView({ parts }) {
       type: 'button', class: 'btn primary', disabled: true,
       onclick: () => (last ? finish() : move(index + 1)),
     }, last ? 'Finish lesson' : 'Continue');
+    const save = (change) => store.update((s) => { s.lessons[lesson.id] = { ...s.lessons[lesson.id], ...change }; });
     const ctx = {
-      ready: () => { next.disabled = false; },
-      unready: () => { next.disabled = review ? false : true; },
+      passed: review || passed.has(index),
+      ticks: review && !ticks[index] ? step.checks?.map(() => true) ?? [] : ticks[index] ?? [],
+      tick: (states) => { ticks[index] = states; save({ ticks }); },
+      ready: () => {
+        next.disabled = false;
+        if (!passed.has(index)) { passed.add(index); save({ passed: [...passed] }); }
+      },
+      unready: () => {
+        next.disabled = !review;
+        if (passed.delete(index)) save({ passed: [...passed] });
+      },
       miss: () => {
         if (review || missed.has(index)) return;
         missed.add(index);
-        store.update((s) => { s.lessons[lesson.id] = { ...s.lessons[lesson.id], step: index, missed: [...missed] }; });
+        save({ step: index, missed: [...missed] });
       },
     };
     const body = RENDER[step.kind](step, ctx);
