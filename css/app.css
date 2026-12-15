@@ -120,6 +120,7 @@ button, select, input { font: inherit; color: inherit; }
 select { min-height: 44px; padding: 8px 34px 8px 12px; border: 1.5px solid var(--ink); border-radius: 11px; background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231d1612' stroke-width='2'/%3E%3C/svg%3E") right 12px center / 12px no-repeat; appearance: none; font-weight: 700; max-width: 100%; }
 input[type='range'] { width: 100%; accent-color: var(--accent); min-height: 30px; }
 input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--good); flex: none; margin: 2px 0 0; }
+.transfer-link { width: 100%; min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--ink); border-radius: 11px; background: var(--card); font: 13px var(--mono); color: var(--ink-2); }
 .check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .check.inline { align-items: center; font-size: 0.9rem; }
 .checks { border: 1.5px dashed var(--ink-3); border-radius: 12px; padding: 12px 14px; margin: 0; display: grid; gap: 10px; background: var(--card); }

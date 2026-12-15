@@ -66,6 +66,26 @@ export const store = {
 
   exportJson: () => JSON.stringify(state, null, 2),
 
+  /** All progress packed into a short, URL-safe code (deflated JSON in base64url) for a transfer link. */
+  async transferCode() {
+    const packed = await new Response(new Blob([JSON.stringify(state)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+    let binary = '';
+    for (const byte of new Uint8Array(packed)) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  },
+
+  /** Replace this browser's progress with the progress in a transfer code. */
+  async importTransferCode(code) {
+    let text;
+    try {
+      const bytes = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+      text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    } catch {
+      throw new Error('That transfer link is damaged or incomplete. Copy it again from the other browser.');
+    }
+    this.importJson(text);
+  },
+
   importJson(text) {
     const data = JSON.parse(text);
     if (!data || data.version !== 1 || typeof data.days !== 'object') throw new Error('That file is not a Guitar Coach backup.');

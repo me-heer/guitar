@@ -3,7 +3,7 @@ import { h, mount, segmented, select } from '../dom.js';
 import { setVolume } from '../audio.js';
 import { dayKey, practised, store, streak, totalSeconds } from '../store.js';
 import { pretty } from '../theory.js';
-import { page } from '../ui.js';
+import { page, setQuery } from '../ui.js';
 import { STAGES } from '../data/curriculum.js';
 import { LESSONS } from '../data/lessons/index.js';
 import { EXERCISES } from '../data/rhythm.js';
@@ -35,8 +35,31 @@ function calendar() {
     h('p', { class: 'legend' }, `Last ${WEEKS} weeks, Monday at the top. Darker means closer to your daily goal.`));
 }
 
-export function progressView() {
+export function progressView({ query }) {
   const root = h('div', { class: 'stack-l' });
+  let incoming = query.get('import');
+  let transferLink = '';
+  const transferCard = () => {
+    const status = h('p', { class: 'feedback', 'aria-live': 'polite' });
+    return h('section', { class: 'card stack' },
+      h('h2', null, 'Load progress from another browser'),
+      h('p', null, 'This link carries progress from another browser. Loading it replaces everything saved in this browser.'),
+      h('div', { class: 'row' },
+        h('button', {
+          type: 'button', class: 'btn primary',
+          onclick: async () => {
+            try {
+              await store.importTransferCode(incoming);
+              setVolume(store.state.settings.volume);
+              incoming = null;
+              setQuery({});
+              paint();
+            } catch (error) { status.className = 'feedback bad'; status.textContent = error.message; }
+          },
+        }, 'Load this progress'),
+        h('button', { type: 'button', class: 'btn', onclick: () => { incoming = null; setQuery({}); paint(); } }, 'Keep my progress')),
+      status);
+  };
   const paint = () => {
     const s = store.state;
     const days = Object.values(s.days).filter(practised).length;
@@ -55,6 +78,7 @@ export function progressView() {
     });
 
     mount(root,
+      incoming && transferCard(),
       h('header', { class: 'page-head' }, h('h1', null, 'Progress'), h('p', { class: 'lead' }, `Started ${new Date(`${s.startedOn}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}. Everything here is saved in this browser only.`)),
       h('div', { class: 'stats four' },
         h('div', { class: 'stat' }, h('b', { class: 'mono' }, streak()), h('span', null, 'days in a row')),
@@ -96,8 +120,22 @@ export function progressView() {
             h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: s.settings.volume, oninput: (e) => { const value = Number(e.target.value); setVolume(value); store.update((st) => { st.settings.volume = value; }); } }))),
         h('p', { class: 'legend' }, 'The plan length only changes how many weeks each stage is expected to take. Move on when the checkpoints are true.')),
       h('section', { class: 'card stack' },
-        h('h2', null, 'Backup'),
-        h('p', null, 'Progress lives in this browser on this device. To move it to your phone or keep a copy, export a file and import it there.'),
+        h('h2', null, 'Move or back up progress'),
+        h('p', null, 'Progress lives in this browser on this device. To carry on in another browser or on your phone, copy a transfer link and open it there. The link holds your progress as it is now, so make a new one after more practice.'),
+        h('div', { class: 'row' },
+          h('button', {
+            type: 'button', class: 'btn primary',
+            onclick: async (e) => {
+              transferLink = `${location.origin}${location.pathname}#/progress?import=${await store.transferCode()}`;
+              const copied = await navigator.clipboard?.writeText(transferLink).then(() => true, () => false);
+              paint();
+              if (copied) root.querySelector('.transfer-copied').textContent = 'Copied. Paste it into the other browser.';
+            },
+          }, 'Copy transfer link')),
+        transferLink && h('div', { class: 'stack-s' },
+          h('input', { type: 'text', class: 'transfer-link', readonly: true, value: transferLink, 'aria-label': 'Transfer link', onfocus: (e) => e.target.select() }),
+          h('span', { class: 'legend transfer-copied', 'aria-live': 'polite' })),
+        h('p', { class: 'legend' }, 'Or keep a file copy:'),
         h('div', { class: 'row' },
           h('button', {
             type: 'button', class: 'btn',
