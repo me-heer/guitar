@@ -37,6 +37,63 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode: keep in memory */ }
 }
 
+const DAY_MS = 86400000;
+
+/** Days as flat rows of [days since the previous day, seconds, lessons, drills, routine blocks as bits]: half the size once deflated. */
+function packDays(days) {
+  const keys = Object.keys(days).sort();
+  const blocks = [...new Set(keys.flatMap((key) => Object.keys(days[key].blocks ?? {})))];
+  const rows = [];
+  let last = 0;
+  for (const key of keys) {
+    const day = days[key];
+    const n = Date.parse(`${key}T00:00:00Z`) / DAY_MS;
+    rows.push(n - last, day.seconds || 0, day.lessons || 0, day.drills || 0, blocks.reduce((bits, id, i) => (day.blocks?.[id] ? bits + 2 ** i : bits), 0));
+    last = n;
+  }
+  return { blocks, rows };
+}
+
+function unpackDays({ blocks, rows }) {
+  const days = {};
+  let n = 0;
+  for (let i = 0; i < rows.length; i += 5) {
+    const [gap, seconds, lessons, drills, bits] = rows.slice(i, i + 5);
+    n += gap;
+    days[new Date(n * DAY_MS).toISOString().slice(0, 10)] = {
+      seconds, lessons, drills, blocks: Object.fromEntries(blocks.filter((_, b) => Math.floor(bits / 2 ** b) % 2).map((id) => [id, true])),
+    };
+  }
+  return days;
+}
+
+// Every 7 bytes become 17 digits. QR codes store digits in about 3.3 bits each, so this wastes almost nothing.
+const DIGITS_FOR_BYTES = [0, 3, 5, 8, 10, 13, 15, 17];
+
+function toDigits(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 7) {
+    const group = bytes.subarray(i, i + 7);
+    out += group.reduce((value, byte) => value * 256n + BigInt(byte), 0n).toString().padStart(DIGITS_FOR_BYTES[group.length], '0');
+  }
+  return out;
+}
+
+function fromDigits(text) {
+  if (!/^\d+$/.test(text)) throw new Error('not digits');
+  const bytes = [];
+  for (let i = 0; i < text.length; i += 17) {
+    const chunk = text.slice(i, i + 17);
+    const count = DIGITS_FOR_BYTES.indexOf(chunk.length);
+    let value = BigInt(chunk);
+    const group = [];
+    for (let k = 0; k < count; k++) { group.unshift(Number(value % 256n)); value /= 256n; }
+    if (count < 0 || value) throw new Error('bad group');
+    bytes.push(...group);
+  }
+  return Uint8Array.from(bytes);
+}
+
 export const store = {
   get state() { return state; },
 
@@ -66,24 +123,22 @@ export const store = {
 
   exportJson: () => JSON.stringify(state, null, 2),
 
-  /** All progress packed into a short, URL-safe code (deflated JSON in base64url) for a transfer link. */
+  /** All progress as a code of digits for a transfer link: days packed into columns, deflated, then written as digits. */
   async transferCode() {
-    const packed = await new Response(new Blob([JSON.stringify(state)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
-    let binary = '';
-    for (const byte of new Uint8Array(packed)) binary += String.fromCharCode(byte);
-    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const text = JSON.stringify({ ...state, days: packDays(state.days) });
+    return toDigits(new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()));
   },
 
   /** Replace this browser's progress with the progress in a transfer code. */
   async importTransferCode(code) {
-    let text;
+    let data;
     try {
-      const bytes = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
-      text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      data = JSON.parse(await new Response(new Blob([fromDigits(code)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
+      data.days = unpackDays(data.days);
     } catch {
-      throw new Error('That transfer link is damaged or incomplete. Copy it again from the other browser.');
+      throw new Error('That transfer link is damaged, incomplete or from an older version. Copy it again from the other browser.');
     }
-    this.importJson(text);
+    this.importJson(JSON.stringify(data));
   },
 
   importJson(text) {

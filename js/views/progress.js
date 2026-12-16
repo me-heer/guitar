@@ -37,9 +37,11 @@ function calendar() {
 }
 
 /** The link as a QR code for a phone camera, or null when it holds more than a QR code can. */
-function qrOf(text) {
+function qrOf(link) {
   const qr = qrcode(0, 'L');
-  qr.addData(text);
+  const [, address, code] = link.match(/^(.*=)(\d+)$/);
+  qr.addData(address);
+  qr.addData(code, 'Numeric');
   try { qr.make(); } catch { return null; }
   const size = qr.getModuleCount();
   let d = '';
