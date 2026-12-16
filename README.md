@@ -35,6 +35,22 @@ no test step, so run `npm test` before pushing. The DNS record for
 `guitar.mihirj.in` in Cloudflare is a DNS-only CNAME to `me-heer.github.io`, so GitHub serves HTTPS
 with its own certificate.
 
+### Sync server
+
+Syncing between browsers goes through a Cloudflare Worker in `worker/`, which keeps one merged copy of
+progress per sync code in Workers KV. It fits the free plan for personal use: browsers send changes at most
+once a minute, and the Worker only writes when something changed. To deploy it, with a Cloudflare API token
+made from the "Edit Cloudflare Workers" template:
+
+```bash
+cd worker
+CLOUDFLARE_API_TOKEN=… npx wrangler deploy    # creates the KV namespace on first deploy and prints the URL
+```
+
+Then set `SERVER` in `js/sync.js` to the printed `https://guitar-sync.<subdomain>.workers.dev` address and
+push. The sync section on the Progress page stays hidden while `SERVER` is empty. To try it locally, run
+`npx wrangler dev --port 8787` in `worker/` and set `SERVER` to `http://127.0.0.1:8787`.
+
 ## What is in it
 
 | Screen | What it does |
@@ -61,6 +77,9 @@ js/fretboard.js       the SVG neck          js/chordDiagram.js   chord boxes
 js/tab.js             tab, strumming and fingerpicking players
 js/kit.js             small pieces lessons use to show and play things
 js/store.js           progress in localStorage        js/timer.js   practice timer
+js/merge.js           combines progress from two browsers (pure; the app and the sync server share it)
+js/sync.js            syncing with the sync server    js/vendor/    the QR code encoder
+worker/               the sync server, a Cloudflare Worker
 js/data/              chords, rhythm patterns, exercises, the curriculum, the lessons
 js/views/             one file per screen
 test/                 node --test: theory facts, fingerings, lesson and plan integrity

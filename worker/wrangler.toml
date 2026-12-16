@@ -1,0 +1,6 @@
+name = "guitar-sync"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "PROGRESS"

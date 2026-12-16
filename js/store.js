@@ -100,6 +100,7 @@ export const store = {
   /** Change the state with a function, save it, and tell every listener. */
   update(change) {
     change(state);
+    state.savedAt = Date.now();
     save();
     for (const listener of listeners) listener(state);
   },
@@ -119,6 +120,13 @@ export const store = {
       s.days[dayKey()] ||= { seconds: 0, blocks: {}, lessons: 0, drills: 0 };
       change(s.days[dayKey()]);
     });
+  },
+
+  /** Swap in progress merged from another browser. Unlike update(), this does not count as a new edit here. */
+  replace(next) {
+    state = next;
+    save();
+    for (const listener of listeners) listener(state);
   },
 
   exportJson: () => JSON.stringify(state, null, 2),
