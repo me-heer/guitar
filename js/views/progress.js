@@ -4,6 +4,7 @@ import { setVolume } from '../audio.js';
 import { dayKey, practised, store, streak, totalSeconds } from '../store.js';
 import { pretty } from '../theory.js';
 import { page, setQuery } from '../ui.js';
+import qrcode from '../vendor/qrcode.js';
 import { STAGES } from '../data/curriculum.js';
 import { LESSONS } from '../data/lessons/index.js';
 import { EXERCISES } from '../data/rhythm.js';
@@ -33,6 +34,19 @@ function calendar() {
   return h('div', { class: 'stack-s' },
     h('div', { class: 'cal', role: 'img', 'aria-label': `Practice calendar for the last ${WEEKS} weeks` }, columns),
     h('p', { class: 'legend' }, `Last ${WEEKS} weeks, Monday at the top. Darker means closer to your daily goal.`));
+}
+
+/** The link as a QR code for a phone camera, or null when it holds more than a QR code can. */
+function qrOf(text) {
+  const qr = qrcode(0, 'L');
+  qr.addData(text);
+  try { qr.make(); } catch { return null; }
+  const size = qr.getModuleCount();
+  let d = '';
+  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (qr.isDark(r, c)) d += `M${c + 4} ${r + 4}h1v1h-1z`;
+  return h('svg', { class: 'transfer-qr', viewBox: `0 0 ${size + 8} ${size + 8}`, role: 'img', 'aria-label': 'QR code of the transfer link', 'shape-rendering': 'crispEdges',
+    style: `max-width: ${Math.max(300, (size + 8) * 3)}px` },
+    h('rect', { width: size + 8, height: size + 8, fill: '#fff' }), h('path', { d, fill: '#000' }));
 }
 
 export function progressView({ query }) {
@@ -121,7 +135,7 @@ export function progressView({ query }) {
         h('p', { class: 'legend' }, 'The plan length only changes how many weeks each stage is expected to take. Move on when the checkpoints are true.')),
       h('section', { class: 'card stack' },
         h('h2', null, 'Move or back up progress'),
-        h('p', null, 'Progress lives in this browser on this device. To carry on in another browser or on your phone, copy a transfer link and open it there. The link holds your progress as it is now, so make a new one after more practice.'),
+        h('p', null, 'Progress lives in this browser on this device. To carry on in another browser or on your phone, copy a transfer link and open it there, or scan its QR code with your phone camera. The link holds your progress as it is now, so make a new one after more practice.'),
         h('div', { class: 'row' },
           h('button', {
             type: 'button', class: 'btn primary',
@@ -134,7 +148,8 @@ export function progressView({ query }) {
           }, 'Copy transfer link')),
         transferLink && h('div', { class: 'stack-s' },
           h('input', { type: 'text', class: 'transfer-link', readonly: true, value: transferLink, 'aria-label': 'Transfer link', onfocus: (e) => e.target.select() }),
-          h('span', { class: 'legend transfer-copied', 'aria-live': 'polite' })),
+          h('span', { class: 'legend transfer-copied', 'aria-live': 'polite' }),
+          qrOf(transferLink) ?? h('p', { class: 'legend' }, 'Your progress is too big for a QR code. Send the link to your phone instead, or use a file below.')),
         h('p', { class: 'legend' }, 'Or keep a file copy:'),
         h('div', { class: 'row' },
           h('button', {

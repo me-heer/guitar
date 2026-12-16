@@ -121,6 +121,7 @@ select { min-height: 44px; padding: 8px 34px 8px 12px; border: 1.5px solid var(-
 input[type='range'] { width: 100%; accent-color: var(--accent); min-height: 30px; }
 input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--good); flex: none; margin: 2px 0 0; }
 .transfer-link { width: 100%; min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--ink); border-radius: 11px; background: var(--card); font: 13px var(--mono); color: var(--ink-2); }
+.transfer-qr { display: block; width: 100%; height: auto; margin-top: 8px; border-radius: 11px; border: 1.5px solid var(--line); }
 .check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .check.inline { align-items: center; font-size: 0.9rem; }
 .checks { border: 1.5px dashed var(--ink-3); border-radius: 12px; padding: 12px 14px; margin: 0; display: grid; gap: 10px; background: var(--card); }
