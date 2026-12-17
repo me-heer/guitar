@@ -47,8 +47,10 @@ cd worker
 CLOUDFLARE_API_TOKEN=… npx wrangler deploy    # creates the KV namespace on first deploy and prints the URL
 ```
 
-Then set `SERVER` in `js/sync.js` to the printed `https://guitar-sync.<subdomain>.workers.dev` address and
-push. The sync section on the Progress page stays hidden while `SERVER` is empty. To try it locally, run
+It is deployed at <https://guitar-sync.mihirj.workers.dev>, which `SERVER` in `js/sync.js` points to.
+The Amp project `mihirj/guitar` holds `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, so its threads can
+redeploy with `npx wrangler deploy` in `worker/`. The sync section on the Progress page stays hidden while
+`SERVER` is empty. To try it locally, run
 `npx wrangler dev --port 8787` in `worker/` and set `SERVER` to `http://127.0.0.1:8787`.
 
 ## What is in it

@@ -5,7 +5,7 @@ import { mergeProgress } from './merge.js';
 import { store } from './store.js';
 
 // The deployed worker's address. Sync stays hidden until it is set.
-const SERVER = '';
+const SERVER = 'https://guitar-sync.mihirj.workers.dev';
 const KEY = 'guitar-coach.sync';
 
 const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
