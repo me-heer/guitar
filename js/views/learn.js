@@ -1,13 +1,13 @@
 // Learn: every lesson, grouped by stage.
 import { h } from '../dom.js';
-import { store } from '../store.js';
+import { settled, store } from '../store.js';
 import { page } from '../ui.js';
 import { LESSON_ORDER, STAGES, TOTAL_WEEKS, weeksFor } from '../data/curriculum.js';
 import { LESSONS, TRACKS, lessonById } from '../data/lessons/index.js';
 
 export function learnView() {
   const s = store.state;
-  const nextId = LESSON_ORDER.find((id) => !s.lessons[id]?.done);
+  const nextId = LESSON_ORDER.find((id) => !settled(s.lessons[id]));
   const doneCount = LESSONS.filter((lesson) => s.lessons[lesson.id]?.done).length;
 
   return page('Lessons', `${LESSONS.length} short lessons in ${STAGES.length} stages, about ${TOTAL_WEEKS} weeks at the standard pace. ${doneCount} done. Every lesson is open, but they build on each other, so the order matters.`,
@@ -21,10 +21,10 @@ export function learnView() {
         h('p', null, stage.goal),
         h('ol', { class: 'lesson-list' }, stage.lessons.map((id) => {
           const lesson = lessonById(id);
-          const state = s.lessons[id]?.done ? 'done' : id === nextId ? 'next' : '';
+          const state = s.lessons[id]?.done ? 'done' : s.lessons[id]?.skipped ? 'skipped' : id === nextId ? 'next' : '';
           return h('li', null, h('a', { class: `lesson-row ${state}`, href: `#/learn/${id}` },
-            h('span', { class: 'tick', 'aria-hidden': 'true' }, state === 'done' ? '✓' : ''),
-            h('span', { class: 'lesson-title' }, lesson.title, state === 'next' && h('em', null, ' · up next')),
+            h('span', { class: 'tick', 'aria-hidden': 'true' }, state === 'done' ? '✓' : state === 'skipped' ? '–' : ''),
+            h('span', { class: 'lesson-title' }, lesson.title, state === 'next' && h('em', null, ' · up next'), state === 'skipped' && h('small', { class: 'legend' }, ' · skipped')),
             h('span', { class: 'legend' }, `${TRACKS[lesson.track]} · ${lesson.minutes} min`)));
         })));
     }));

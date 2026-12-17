@@ -4,7 +4,7 @@ import { silence } from '../audio.js';
 import { fretboard } from '../fretboard.js';
 import { flushLeave } from '../lifecycle.js';
 import { tapNeed, tapTargets } from '../lessonLogic.js';
-import { dayKey, store } from '../store.js';
+import { dayKey, settled, skipLesson, store } from '../store.js';
 import { midiAt, namer, pretty } from '../theory.js';
 import { paras, rich } from '../ui.js';
 import { LESSON_ORDER, stageOfLesson } from '../data/curriculum.js';
@@ -118,8 +118,14 @@ export function lessonView({ parts }) {
   let index = review ? 0 : Math.min(saved.step ?? 0, lesson.steps.length - 1);
   const root = h('article', { class: 'lesson stack' });
 
+  const upNext = () => lessonById(LESSON_ORDER.find((id) => id !== lesson.id && !settled(store.state.lessons[id])));
   const head = () => h('header', { class: 'lesson-head' },
-    h('a', { class: 'back', href: '#/learn' }, '← Lessons'),
+    h('div', { class: 'row between' },
+      h('a', { class: 'back', href: '#/learn' }, '← Lessons'),
+      !review && h('button', {
+        type: 'button', class: 'btn small',
+        onclick: () => { skipLesson(lesson.id); location.hash = upNext() ? `#/learn/${upNext().id}` : '#/learn'; },
+      }, upNext() ? 'Skip to next lesson →' : 'Skip this lesson')),
     h('p', { class: 'eyebrow' }, `Stage ${stage?.id ?? ''} · ${TRACKS[lesson.track]} · about ${lesson.minutes} min`),
     h('h1', null, lesson.title),
     h('ol', { class: 'dots', 'aria-label': `Step ${index + 1} of ${lesson.steps.length}` },
@@ -134,10 +140,10 @@ export function lessonView({ parts }) {
   const finish = () => {
     flushLeave();
     silence();
-    store.update((s) => { s.lessons[lesson.id] = { ...s.lessons[lesson.id], done: true, at: dayKey(), step: 0 }; });
+    store.update((s) => { s.lessons[lesson.id] = { ...s.lessons[lesson.id], done: true, skipped: undefined, at: dayKey(), step: 0 }; });
     store.updateToday((day) => { day.lessons = (day.lessons || 0) + 1; });
     const checks = lesson.steps.filter((s) => s.kind === 'choice' || s.kind === 'tap').length;
-    const next = lessonById(LESSON_ORDER.find((id) => !store.state.lessons[id]?.done));
+    const next = lessonById(LESSON_ORDER.find((id) => !settled(store.state.lessons[id])));
     mount(root,
       h('section', { class: 'card stack done-card' },
         h('p', { class: 'eyebrow' }, 'Lesson complete'),
@@ -160,6 +166,8 @@ export function lessonView({ parts }) {
       type: 'button', class: 'btn primary', disabled: true,
       onclick: () => (last ? finish() : move(index + 1)),
     }, last ? 'Finish lesson' : 'Continue');
+    // Lets you move on without answering, for steps you already know or can't do right now.
+    const skip = h('button', { type: 'button', class: 'btn link', onclick: () => (last ? finish() : move(index + 1)) }, last ? 'Skip and finish' : 'Skip step');
     const save = (change) => store.update((s) => { s.lessons[lesson.id] = { ...s.lessons[lesson.id], ...change }; });
     const ctx = {
       passed: review || passed.has(index),
@@ -167,10 +175,12 @@ export function lessonView({ parts }) {
       tick: (states) => { ticks[index] = states; save({ ticks }); },
       ready: () => {
         next.disabled = false;
+        skip.hidden = true;
         if (!passed.has(index)) { passed.add(index); save({ passed: [...passed] }); }
       },
       unready: () => {
         next.disabled = !review;
+        skip.hidden = review;
         if (passed.delete(index)) save({ passed: [...passed] });
       },
       miss: () => {
@@ -181,6 +191,7 @@ export function lessonView({ parts }) {
     };
     const body = RENDER[step.kind](step, ctx);
     if (review) next.disabled = false;
+    if (!next.disabled) skip.hidden = true;
     mount(root, head(),
       h('section', { class: `step step-${step.kind} stack` },
         h('p', { class: 'eyebrow' }, `${KIND_LABEL[step.kind]} · step ${index + 1} of ${lesson.steps.length}`),
@@ -188,7 +199,7 @@ export function lessonView({ parts }) {
         body),
       h('div', { class: 'step-nav' },
         index > 0 ? h('button', { type: 'button', class: 'btn', onclick: () => move(index - 1) }, 'Back') : h('span'),
-        next));
+        h('div', { class: 'row' }, skip, next)));
     window.scrollTo(0, 0);
   }
 

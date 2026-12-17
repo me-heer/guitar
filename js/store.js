@@ -164,6 +164,12 @@ export const store = {
   },
 };
 
+/** A lesson you have finished or chosen to skip, so "up next" moves past it. */
+export const settled = (record) => Boolean(record?.done || record?.skipped);
+
+/** Mark a lesson skipped. Finishing it later counts it as done. */
+export const skipLesson = (id) => store.update((s) => { s.lessons[id] = { ...s.lessons[id], skipped: true }; });
+
 /** A day counts as practised after two minutes on the timer, a finished lesson or a drill round. */
 export const practised = (day) => Boolean(day && (day.seconds >= 120 || day.lessons > 0 || day.drills > 0));
 

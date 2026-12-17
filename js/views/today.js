@@ -1,7 +1,7 @@
 // Today: what to practise now, with a timer for each block and the stage checkpoints.
 import { h, mount, segmented } from '../dom.js';
 import { onLeave } from '../lifecycle.js';
-import { store, streak } from '../store.js';
+import { settled, skipLesson, store, streak } from '../store.js';
 import { timer } from '../timer.js';
 import { rich } from '../ui.js';
 import { STAGES, plannedStage, routineMinutes, stageById, weeksFor } from '../data/curriculum.js';
@@ -42,14 +42,14 @@ export function todayView() {
   const nextLesson = () => {
     const s = store.state;
     const stage = stageById(s.stage);
-    const id = stage.lessons.find((lessonId) => !s.lessons[lessonId]?.done);
+    const id = stage.lessons.find((lessonId) => !settled(s.lessons[lessonId]));
     const done = stage.lessons.filter((lessonId) => s.lessons[lessonId]?.done).length;
     if (!id) {
       return h('section', { class: 'card stack' },
         h('p', { class: 'eyebrow' }, `Lessons · ${done} of ${stage.lessons.length} done`),
-        h('h2', null, 'All lessons in this stage are done'),
+        h('h2', null, done === stage.lessons.length ? 'All lessons in this stage are done' : 'No lessons left to do in this stage'),
         h('p', null, 'Keep the daily routine going until the checkpoints at the bottom are true, then move to the next stage.'),
-        h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/learn' }, 'Review a lesson')));
+        h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/learn' }, done === stage.lessons.length ? 'Review a lesson' : 'See skipped lessons')));
     }
     const lesson = lessonById(id);
     const started = (s.lessons[id]?.step ?? 0) > 0;
@@ -57,7 +57,8 @@ export function todayView() {
       h('p', { class: 'eyebrow' }, `Next lesson · ${done} of ${stage.lessons.length} done in this stage`),
       h('h2', null, lesson.title),
       h('p', { class: 'legend' }, `${TRACKS[lesson.track]} · about ${lesson.minutes} minutes · ${lesson.steps.length} steps`),
-      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: `#/learn/${id}` }, started ? 'Continue lesson' : 'Start lesson')));
+      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: `#/learn/${id}` }, started ? 'Continue lesson' : 'Start lesson'),
+        h('button', { type: 'button', class: 'btn', onclick: () => { skipLesson(id); paint(); } }, 'Skip this lesson')));
   };
 
   const routineBox = h('section', { class: 'card stack' });

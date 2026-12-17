@@ -193,6 +193,7 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--good); f
 .lesson-row:hover { border-color: var(--ink); }
 .lesson-row .tick { width: 24px; height: 24px; border: 1.5px solid var(--ink-3); border-radius: 50%; display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; }
 .lesson-row.done .tick { background: var(--good); border-color: var(--good); color: #fff; }
+.lesson-row.skipped .tick { border-style: dashed; color: var(--ink-3); }
 .lesson-row.next { border-color: var(--accent); background: var(--accent-soft); }
 .lesson-row em { color: var(--accent); font-style: normal; font-weight: 700; }
 .lesson-title { font-weight: 700; }
