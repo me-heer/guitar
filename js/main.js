@@ -1,8 +1,9 @@
 // App shell: navigation, the hash router and the floating practice-timer bar.
 import { h, mount, fmtTime } from './dom.js';
 import { setVolume, silence, unlockOnFirstTap } from './audio.js';
-import { flushLeave } from './lifecycle.js';
-import { store, streak } from './store.js';
+import { wearFinish } from './finish.js';
+import { flushPage } from './lifecycle.js';
+import { store } from './store.js';
 import { sync } from './sync.js';
 import { timer } from './timer.js';
 import { route } from './ui.js';
@@ -14,52 +15,54 @@ import { learnView } from './views/learn.js';
 import { lessonView } from './views/lesson.js';
 import { progressView } from './views/progress.js';
 import { rhythmView } from './views/rhythm.js';
-import { todayView } from './views/today.js';
+import { sessionView } from './views/session.js';
+import { settingsView } from './views/settings.js';
+import { jamView, riffView, songsView } from './views/songs.js';
+import { isNew, todayView } from './views/today.js';
+import { TOOL_SCREENS, toolsView } from './views/tools.js';
+import { welcomeView } from './views/welcome.js';
 
-const dot = (cx, cy, r = 1.9) => h('circle', { cx, cy, r, class: 'fill' });
-const path = (d) => h('path', { d });
+const icon = (d) => h('svg', { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('path', { d }));
 const ICONS = {
-  today: () => [path('M4 7h16v13H4zM4 11h16M8 4v4M16 4v4')],
-  learn: () => [path('M6 4h12v16H6zM9 8h6M9 12h6')],
-  fretboard: () => [path('M3 7h18v10H3zM9 7v10M15 7v10'), dot(6, 12), dot(12, 12)],
-  chords: () => [path('M6 5v15M12 5v15M18 5v15M6 5h12M6 10h12M6 15h12'), dot(12, 7.5), dot(6, 12.5)],
-  rhythm: () => [path('M9 3h6l4 18H5zM12 15l5-9')],
-  drills: () => [h('circle', { cx: 12, cy: 12, r: 8.5 }), h('circle', { cx: 12, cy: 12, r: 4.5 }), dot(12, 12, 1.4)],
-  gear: () => [h('circle', { cx: 12, cy: 12, r: 8 }), path('M12 12l4-5')],
-  progress: () => [path('M5 20v-7M12 20V5M19 20v-10')],
+  today: 'M8 5.5v13l11-6.5z',
+  learn: 'M8 3v18M16 3v18M8 8h8M8 13.5h8M8 19h8',
+  songs: 'M9 18V6l10-2v12M9 18a2.7 2.7 0 1 1-5.4 0A2.7 2.7 0 0 1 9 18zM19 16a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0z',
+  tools: 'M6 4v16M12 4v16M18 4v16M4 9h4M10 15h4M16 8h4',
+  progress: 'M4 19l5-6 4 3 7-10',
+  tuner: 'M12 21v-7M8 3v6a4 4 0 0 0 8 0V3',
+  settings: 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8',
 };
-const icon = (name) => h('svg', { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, ICONS[name]());
 
-const NAV = [
-  { id: '', icon: 'today', label: 'Today', view: todayView },
-  { id: 'learn', icon: 'learn', label: 'Learn', view: (r) => (r.parts[1] ? lessonView(r) : learnView(r)) },
-  { id: 'fretboard', icon: 'fretboard', label: 'Fretboard', view: fretboardView },
-  { id: 'chords', icon: 'chords', label: 'Chords', view: chordsView },
-  { id: 'rhythm', icon: 'rhythm', label: 'Rhythm', view: rhythmView },
-  { id: 'drills', icon: 'drills', label: 'Drills', view: drillsView },
-  { id: 'gear', icon: 'gear', label: 'Gear', view: gearView, secondary: true },
-  { id: 'progress', icon: 'progress', label: 'Progress', view: progressView, secondary: true },
-];
+/** Screens by the first part of the address. `nav` is the main section it lights up. */
+const SCREENS = {
+  '': { label: 'Today', nav: 'today', view: (r) => (isNew() ? welcomeView(r) : todayView(r)) },
+  session: { label: 'Practice', nav: 'today', view: sessionView },
+  learn: { label: 'Learn', nav: 'learn', view: (r) => (r.parts[1] ? lessonView(r) : learnView(r)) },
+  songs: { label: 'Songs', nav: 'songs', view: songsView },
+  jam: { label: 'Jam', nav: 'songs', view: jamView },
+  riffs: { label: 'Riffs', nav: 'songs', view: riffView },
+  tools: { label: 'Tools', nav: 'tools', view: toolsView },
+  fretboard: { label: 'Fretboard', nav: 'tools', view: fretboardView },
+  chords: { label: 'Chords', nav: 'tools', view: chordsView },
+  rhythm: { label: 'Rhythm', nav: 'tools', view: rhythmView },
+  drills: { label: 'Drills', nav: 'tools', view: drillsView },
+  gear: { label: 'Gear', nav: 'tools', view: gearView },
+  // Sync and transfer links made before Settings had its own page point at Progress.
+  progress: { label: 'Progress', nav: 'progress', view: (r) => (r.query.has('sync') || r.query.has('import') ? settingsView(r) : progressView(r)) },
+  settings: { label: 'Settings', nav: 'settings', view: settingsView },
+};
 
-const links = NAV.map((item) => h('a', { href: `#/${item.id}`, class: item.secondary ? 'secondary' : '', 'data-id': item.id }, icon(item.icon), h('span', null, item.label)));
-const streakChip = h('span', { class: 'chip-stat' });
-const minuteChip = h('span', { class: 'chip-stat' });
+const NAV = [['today', '#/', 'Today'], ['learn', '#/learn', 'Learn'], ['songs', '#/songs', 'Songs'], ['tools', '#/tools', 'Tools'], ['progress', '#/progress', 'Progress']];
+const link = (id, href, label, cls = '') => h('a', { href, class: cls, 'data-nav': id, title: label }, icon(ICONS[id]), h('span', null, label));
 const view = h('main', { id: 'view', tabindex: -1 });
 const timerBar = h('aside', { class: 'timerbar', hidden: true, 'aria-live': 'off' });
 
 mount(document.getElementById('app'),
-  h('div', { class: 'side' },
-    h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }), h('span', null, 'Guitar Coach')),
-    h('div', { class: 'side-stats' }, streakChip, minuteChip),
-    h('nav', { class: 'nav', 'aria-label': 'Main' }, links),
-    h('div', { class: 'side-extra' }, NAV.filter((n) => n.secondary).map((n) => h('a', { href: `#/${n.id}`, 'data-id': n.id }, n.label)))),
+  h('header', { class: 'topbar' },
+    h('a', { class: 'brand', href: '#/' }, 'Guitar Coach'),
+    h('nav', { class: 'nav', 'aria-label': 'Main' }, NAV.map(([id, href, label]) => link(id, href, label))),
+    h('div', { class: 'topbar-side' }, link('tuner', '#/gear?tab=tuner', 'Tuner'), link('settings', '#/settings', 'Settings', 'icon-only'))),
   view, timerBar);
-
-function paintStats() {
-  const run = streak();
-  streakChip.textContent = `${run} ${run === 1 ? 'day' : 'days'} in a row`;
-  minuteChip.textContent = `${Math.floor(store.today().seconds / 60)} / ${store.state.settings.minutes} min today`;
-}
 
 function paintTimer(current) {
   timerBar.hidden = !current;
@@ -75,26 +78,31 @@ function paintTimer(current) {
 }
 
 function render() {
-  flushLeave();
+  flushPage();
   silence();
   const current = route();
-  const item = NAV.find((n) => n.id === (current.parts[0] ?? ''));
-  for (const link of document.querySelectorAll('[data-id]')) link.setAttribute('aria-current', link.dataset.id === (item?.id ?? null) ? 'page' : 'false');
+  const id = current.parts[0] ?? '';
+  const screen = SCREENS[id];
+  for (const a of document.querySelectorAll('[data-nav]')) a.setAttribute('aria-current', a.dataset.nav === screen?.nav ? 'page' : 'false');
+  document.body.classList.toggle('at-home', id === '');
   try {
-    mount(view, item ? item.view(current) : h('div', { class: 'stack' }, h('h1', null, 'Page not found'), h('a', { class: 'btn', href: '#/' }, 'Go to today')));
+    mount(view, screen && TOOL_SCREENS.has(id) && id !== 'tools' && h('a', { class: 'back', href: '#/tools' }, '← Tools'),
+      screen ? screen.view(current) : h('div', { class: 'stack' }, h('h1', null, 'There is nothing at this address'), h('a', { class: 'btn', href: '#/' }, 'Go to today')));
   } catch (error) {
     console.error(error);
-    mount(view, h('div', { class: 'stack' }, h('h1', null, 'Something went wrong on this screen'), h('p', { class: 'feedback bad' }, String(error?.message ?? error)), h('a', { class: 'btn', href: '#/' }, 'Go to today')));
+    mount(view, h('div', { class: 'stack' }, h('h1', null, 'This screen would not open'), h('p', { class: 'feedback bad' }, String(error?.message ?? error)), h('a', { class: 'btn', href: '#/' }, 'Go to today')));
   }
-  document.title = `${item?.label ?? 'Guitar Coach'} · Guitar Coach`;
+  document.title = `${screen?.label ?? 'Not found'} · Guitar Coach`;
   window.scrollTo(0, 0);
 }
 
+wearFinish();
 setVolume(store.state.settings.volume);
 unlockOnFirstTap();
-store.on(paintStats);
 timer.on(paintTimer);
 window.addEventListener('hashchange', render);
-paintStats();
 render();
 sync.resume();
+
+// Works offline once opened, and can be installed. Not on localhost, where a cache gets in the way of editing.
+if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') navigator.serviceWorker.register('sw.js');

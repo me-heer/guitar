@@ -1,10 +1,11 @@
 // Sound: a plucked-string voice, strums, metronome clicks and a steady clock.
 // Everything is synthesised with Web Audio, so there are no sound files.
+import { renderString } from './string.js';
 import { freqOf } from './theory.js';
 
 let ctx;
 let master;
-let wave;
+let room;
 let noise;
 let level = 0.8;
 const live = new Set();
@@ -23,16 +24,22 @@ export function audioContext() {
     master.connect(limiter);
     limiter.connect(ctx.destination);
 
-    // Plucked-string colour: every harmonic present, falling away, odd ones a little stronger.
-    const partials = 14;
-    const real = new Float32Array(partials + 1);
-    const imag = new Float32Array(partials + 1);
-    for (let k = 1; k <= partials; k++) imag[k] = (k % 2 ? 1 : 0.6) / k ** 1.15;
-    wave = ctx.createPeriodicWave(real, imag);
-
-    noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.12), ctx.sampleRate);
+    noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.4), ctx.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+    // A small room, so notes do not sound like they come from inside a box.
+    const tail = ctx.createBuffer(2, Math.floor(ctx.sampleRate * 0.9), ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const wet = tail.getChannelData(c);
+      for (let i = 0; i < wet.length; i++) wet[i] = (Math.random() * 2 - 1) * (1 - i / wet.length) ** 3.5;
+    }
+    const reverb = ctx.createConvolver();
+    reverb.buffer = tail;
+    room = ctx.createGain();
+    room.gain.value = 0.16;
+    room.connect(reverb);
+    reverb.connect(master);
   }
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
@@ -55,6 +62,19 @@ const startTime = (when) => {
   return when && when > ac.currentTime ? when : ac.currentTime + 0.01;
 };
 
+const strings = new Map(); // midi → AudioBuffer
+
+/** A rendered string, kept after its first use. */
+function stringBuffer(midi) {
+  if (!strings.has(midi)) {
+    const samples = renderString(freqOf(midi), ctx.sampleRate);
+    const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+    buffer.copyToChannel(samples, 0);
+    strings.set(midi, buffer);
+  }
+  return strings.get(midi);
+}
+
 /**
  * Play one note. `bend` glides the pitch up by that many semitones, like bending a string.
  * Returns a handle whose stop(time) damps the note.
@@ -62,31 +82,22 @@ const startTime = (when) => {
 export function pluck(midi, { when = 0, duration = 2.4, gain = 0.5, bend = 0 } = {}) {
   const ac = audioContext();
   const t = startTime(when);
-  const freq = freqOf(midi);
 
-  const osc = ac.createOscillator();
-  osc.setPeriodicWave(wave);
-  osc.frequency.setValueAtTime(freq, t);
+  const osc = ac.createBufferSource();
+  osc.buffer = stringBuffer(midi);
   if (bend) {
-    osc.frequency.setValueAtTime(freq, t + 0.06);
-    osc.frequency.exponentialRampToValueAtTime(freqOf(midi + bend), t + 0.3);
+    osc.playbackRate.setValueAtTime(1, t + 0.06);
+    osc.playbackRate.exponentialRampToValueAtTime(2 ** (bend / 12), t + 0.3);
   }
 
-  const filter = ac.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.Q.value = 0.6;
-  filter.frequency.setValueAtTime(Math.min(freq * 10, 9000), t);
-  filter.frequency.exponentialRampToValueAtTime(Math.min(freq * 3, 3500), t + 0.45);
-
   const env = ac.createGain();
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.exponentialRampToValueAtTime(gain, t + 0.004);
-  env.gain.exponentialRampToValueAtTime(gain * 0.4, t + Math.min(0.22, duration / 2));
+  env.gain.setValueAtTime(gain, t);
+  env.gain.setValueAtTime(gain, t + duration * 0.6);
   env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
 
-  osc.connect(filter);
-  filter.connect(env);
+  osc.connect(env);
   env.connect(master);
+  env.connect(room);
   osc.start(t);
   osc.stop(t + duration + 0.05);
 
@@ -146,21 +157,73 @@ export function chuck({ when = 0, gain = 0.35 } = {}) {
   source.stop(t + 0.1);
 }
 
-/** Metronome tick: `kind` is "accent" (beat 1), "beat" or "sub" (the &s in between). */
+/** Metronome tick, like a wood block: `kind` is "accent" (beat 1), "beat" or "sub" (the &s in between). */
 export function click({ when = 0, kind = 'beat' } = {}) {
+  const [freq, peak] = { accent: [1560, 0.62], beat: [1080, 0.42], sub: [840, 0.17] }[kind];
+  thump(startTime(when), { from: freq * 1.25, to: freq, glide: 0.012, peak, decay: 0.06, type: 'triangle' });
+}
+
+// ---------------------------------------------------------------- the band
+
+function thump(t, { from, to, glide, peak, decay, type = 'sine' }) {
   const ac = audioContext();
-  const t = startTime(when);
   const osc = ac.createOscillator();
-  osc.type = 'square';
-  osc.frequency.value = kind === 'accent' ? 1760 : kind === 'beat' ? 1175 : 880;
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + glide);
   const env = ac.createGain();
-  const peak = kind === 'accent' ? 0.5 : kind === 'beat' ? 0.34 : 0.14;
   env.gain.setValueAtTime(peak, t);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + decay);
   osc.connect(env);
   env.connect(master);
   osc.start(t);
-  osc.stop(t + 0.06);
+  osc.stop(t + decay + 0.02);
+}
+
+function hiss(t, { type, freq, peak, decay, wet = false }) {
+  const ac = audioContext();
+  const source = ac.createBufferSource();
+  source.buffer = noise;
+  const filter = ac.createBiquadFilter();
+  filter.type = type;
+  filter.frequency.value = freq;
+  const env = ac.createGain();
+  env.gain.setValueAtTime(peak, t);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  source.connect(filter);
+  filter.connect(env);
+  env.connect(master);
+  if (wet) env.connect(room);
+  source.start(t);
+  source.stop(t + decay + 0.02);
+}
+
+export const drums = {
+  kick: (when) => thump(startTime(when), { from: 130, to: 46, glide: 0.09, peak: 0.85, decay: 0.26 }),
+  snare: (when, soft = false) => {
+    const t = startTime(when);
+    thump(t, { from: 230, to: 170, glide: 0.04, peak: soft ? 0.12 : 0.26, decay: 0.1, type: 'triangle' });
+    hiss(t, { type: 'highpass', freq: 1500, peak: soft ? 0.09 : 0.22, decay: soft ? 0.09 : 0.17, wet: true });
+  },
+  hat: (when, loud = false) => hiss(startTime(when), { type: 'highpass', freq: 7600, peak: loud ? 0.12 : 0.065, decay: 0.05 }),
+};
+
+/** One bass note, round and short enough to leave room for the guitar. */
+export function bass(midi, { when = 0, duration = 0.5 } = {}) {
+  const ac = audioContext();
+  const t = startTime(when);
+  const osc = ac.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.value = freqOf(midi);
+  const env = ac.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(0.5, t + 0.012);
+  env.gain.exponentialRampToValueAtTime(0.22, t + duration * 0.7);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  osc.connect(env);
+  env.connect(master);
+  osc.start(t);
+  osc.stop(t + duration + 0.02);
 }
 
 /** Two rising notes: the practice timer has finished. */

@@ -17,6 +17,8 @@ const fresh = () => ({
   days: {},      // "YYYY-MM-DD" → { seconds, blocks: { id: true }, lessons, drills }
   drills: {},    // id → { rounds, correct, total, best, last }
   records: { changes: {}, tempo: {} }, // "Em→Am" → [{ day, count }], exercise id → [{ day, bpm }]
+  // Added once there is something to keep:
+  // tempos: "tab:spider" → { bpm, feel, day }, songs: id → { plays, best, last }, notes: day → text
 });
 
 function load() {
@@ -185,6 +187,28 @@ export function streak(days = state.days, from = new Date()) {
   return count;
 }
 
+/** Monday to Sunday of the week holding `date`, as day keys. */
+export function weekOf(date = new Date()) {
+  const monday = new Date(date);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(monday);
+    day.setDate(monday.getDate() + i);
+    return dayKey(day);
+  });
+}
+
+/** Days practised in the week holding `date`. */
+export const daysInWeek = (date = new Date(), days = state.days) => weekOf(date).filter((key) => practised(days[key])).length;
+
+/** Weeks in a row that reached the goal. This week counts once it gets there, and never breaks the run before it ends. */
+export function weeksOnTrack(goal, days = state.days, from = new Date()) {
+  const cursor = new Date(from);
+  let count = daysInWeek(cursor, days) >= goal ? 1 : 0;
+  for (cursor.setDate(cursor.getDate() - 7); daysInWeek(cursor, days) >= goal; cursor.setDate(cursor.getDate() - 7)) count++;
+  return count;
+}
+
 export const totalSeconds = (days = state.days) => Object.values(days).reduce((sum, d) => sum + (d.seconds || 0), 0);
 
 export function recordDrill(id, correct, total) {
@@ -205,6 +229,29 @@ export function recordBest(kind, id, field, value) {
     const list = (s.records[kind][id] ||= []);
     list.push({ day: dayKey(), [field]: value });
     if (list.length > 60) list.shift();
+  });
+}
+
+/** The tempo to start a tool at: where you last found it comfortable, or the exercise's own starting tempo. */
+export const workingTempo = (key, fallback) => state.tempos?.[key]?.bpm ?? fallback;
+
+const FEEL_STEP = { hard: -8, right: 0, easy: 4 };
+
+/** Remember how an exercise felt at this tempo, so next time starts slower, the same or a little faster. */
+export function recordFeel(key, bpm, feel) {
+  const next = Math.min(200, Math.max(40, Math.round(bpm + FEEL_STEP[feel])));
+  store.update((s) => { (s.tempos ||= {})[key] = { bpm: next, feel, day: dayKey() }; });
+  return next;
+}
+
+/** Count a full run through a song. */
+export function recordSong(id, bpm) {
+  store.updateToday((day) => { day.drills = (day.drills || 0) + 1; });
+  store.update((s) => {
+    const song = ((s.songs ||= {})[id] ||= { plays: 0, best: 0 });
+    song.plays++;
+    song.best = Math.max(song.best, Math.round(bpm));
+    song.last = dayKey();
   });
 }
 

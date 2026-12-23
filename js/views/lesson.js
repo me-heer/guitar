@@ -8,6 +8,8 @@ import { dayKey, settled, skipLesson, store } from '../store.js';
 import { midiAt, namer, pretty } from '../theory.js';
 import { paras, rich } from '../ui.js';
 import { LESSON_ORDER, stageOfLesson } from '../data/curriculum.js';
+import { resourceList } from './library.js';
+import { resourcesFor } from '../data/library.js';
 import { TRACKS, lessonById } from '../data/lessons/index.js';
 
 const KIND_LABEL = { read: 'Learn', do: 'Your turn', choice: 'Quick check', tap: 'Find it' };
@@ -105,7 +107,8 @@ function tapStep(step, { ready, miss, passed }) {
 
 const RENDER = { read: readStep, do: doStep, choice: choiceStep, tap: tapStep };
 
-export function lessonView({ parts }) {
+/** With onDone, the lesson runs inside a session: no links away, and onDone when it is finished. */
+export function lessonView({ parts }, { onDone } = {}) {
   const lesson = lessonById(parts[1]);
   if (!lesson) return h('div', { class: 'stack' }, h('h1', null, 'Lesson not found'), h('a', { class: 'btn', href: '#/learn' }, 'All lessons'));
 
@@ -117,17 +120,18 @@ export function lessonView({ parts }) {
   const ticks = saved.ticks ?? {};
   let index = review ? 0 : Math.min(saved.step ?? 0, lesson.steps.length - 1);
   const root = h('article', { class: 'lesson stack' });
+  const watch = resourcesFor(lesson.id);
 
   const upNext = () => lessonById(LESSON_ORDER.find((id) => id !== lesson.id && !settled(store.state.lessons[id])));
   const head = () => h('header', { class: 'lesson-head' },
-    h('div', { class: 'row between' },
-      h('a', { class: 'back', href: '#/learn' }, '← Lessons'),
+    !onDone && h('div', { class: 'row between' },
+      h('a', { class: 'back', href: '#/learn' }, '← Your course'),
       !review && h('button', {
-        type: 'button', class: 'btn small',
+        type: 'button', class: 'btn small quiet',
         onclick: () => { skipLesson(lesson.id); location.hash = upNext() ? `#/learn/${upNext().id}` : '#/learn'; },
       }, upNext() ? 'Skip to next lesson →' : 'Skip this lesson')),
-    h('p', { class: 'eyebrow' }, `Stage ${stage?.id ?? ''} · ${TRACKS[lesson.track]} · about ${lesson.minutes} min`),
-    h('h1', null, lesson.title),
+    !onDone && [h('h1', null, lesson.title),
+      h('p', { class: 'legend' }, `Stage ${stage?.id ?? ''}, ${TRACKS[lesson.track].toLowerCase()}. About ${lesson.minutes} minutes.`)],
     h('ol', { class: 'dots', 'aria-label': `Step ${index + 1} of ${lesson.steps.length}` },
       lesson.steps.map((_, i) => h('li', { class: i < index ? 'done' : i === index ? 'now' : '' }))));
 
@@ -144,14 +148,14 @@ export function lessonView({ parts }) {
     store.updateToday((day) => { day.lessons = (day.lessons || 0) + 1; });
     const checks = lesson.steps.filter((s) => s.kind === 'choice' || s.kind === 'tap').length;
     const next = lessonById(LESSON_ORDER.find((id) => !settled(store.state.lessons[id])));
+    onDone?.();
     mount(root,
       h('section', { class: 'card stack done-card' },
-        h('p', { class: 'eyebrow' }, 'Lesson complete'),
-        h('h1', null, lesson.title),
+        h('h1', null, `${lesson.title}: done.`),
         !review && checks > 0 && h('p', null, `Checks right first time: ${checks - missed.size} of ${checks}.`,
           missed.size > 0 && ' Repeat the lesson in a day or two and see if you get them all.'),
         h('p', null, 'The “your turn” steps are worth repeating in your daily routine until they feel easy.'),
-        h('div', { class: 'row' },
+        onDone ? h('p', null, 'Carry on with the session when you are ready.') : h('div', { class: 'row' },
           next && h('a', { class: 'btn primary', href: `#/learn/${next.id}` }, `Next: ${next.title}`),
           h('a', { class: 'btn', href: '#/' }, 'Back to today'))));
     window.scrollTo(0, 0);
@@ -194,12 +198,13 @@ export function lessonView({ parts }) {
     if (!next.disabled) skip.hidden = true;
     mount(root, head(),
       h('section', { class: `step step-${step.kind} stack` },
-        h('p', { class: 'eyebrow' }, `${KIND_LABEL[step.kind]} · step ${index + 1} of ${lesson.steps.length}`),
         h('h2', null, step.title),
+        h('p', { class: 'step-kind' }, KIND_LABEL[step.kind]),
         body),
       h('div', { class: 'step-nav' },
         index > 0 ? h('button', { type: 'button', class: 'btn', onclick: () => move(index - 1) }, 'Back') : h('span'),
-        h('div', { class: 'row' }, skip, next)));
+        h('div', { class: 'row' }, skip, next)),
+      !onDone && watch.length > 0 && h('section', { class: 'stack lesson-watch' }, h('h2', null, 'See someone else do it'), resourceList(watch)));
     window.scrollTo(0, 0);
   }
 

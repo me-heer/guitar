@@ -69,7 +69,7 @@ export const chordsWithNotes = (...names) => h('div', { class: 'chord-row' }, na
 export const shaped = (...pairs) => h('div', { class: 'chord-row' },
   pairs.map(([shapeId, root]) => chordCard(movable(SHAPES.find((s) => s.id === shapeId), root))));
 
-export const hear = (label, fn) => h('button', { type: 'button', class: 'btn hear', onclick: fn }, h('span', { 'aria-hidden': 'true' }, '▶ '), label);
+export const hear = (label, fn) => h('button', { type: 'button', class: 'btn hear play', onclick: fn }, label);
 export const hearNotes = (label, midis, opts) => hear(label, () => playSequence(midis, opts));
 export const hearTogether = (label, midis) => hear(label, () => strum(midis, { spread: 0.03 }));
 export const hearChord = (name) => hear(pretty(name), () => {
@@ -126,7 +126,7 @@ export function intervalTable() {
     h('thead', null, h('tr', null, h('th', null, 'Frets'), h('th', null, 'Name'), h('th', null, 'Short'), h('th', null, 'Degree'), h('th', null, 'Hear'))),
     h('tbody', null, INTERVALS.slice(1).map((iv) => h('tr', null,
       h('td', { class: 'mono' }, iv.semitones), h('td', null, iv.name), h('td', { class: 'mono' }, iv.short), h('td', { class: 'mono' }, pretty(iv.degree)),
-      h('td', null, h('button', { type: 'button', class: 'btn small', 'aria-label': `Hear a ${iv.name}`, onclick: () => playSequence([57, 57 + iv.semitones], { gap: 0.55 }) }, '▶')))))));
+      h('td', null, h('button', { type: 'button', class: 'btn small play', 'aria-label': `Hear a ${iv.name}`, onclick: () => playSequence([57, 57 + iv.semitones], { gap: 0.55 }) })))))));
 }
 
 export function modeTable(parent = 'C') {
@@ -137,7 +137,7 @@ export function modeTable(parent = 'C') {
       h('td', null, h('strong', null, SCALES[id].name)),
       h('td', null, `${pretty(notes[i])} to ${pretty(notes[i])}`),
       h('td', { class: 'mono' }, pretty(SCALES[id].degrees.join(' '))),
-      h('td', null, h('button', { type: 'button', class: 'btn small', 'aria-label': `Hear ${notes[i]} ${SCALES[id].name}`, onclick: () => playSequence(scaleMidis(notes[i], id), { gap: 0.28 }) }, '▶')))))));
+      h('td', null, h('button', { type: 'button', class: 'btn small play', 'aria-label': `Hear ${notes[i]} ${SCALES[id].name}`, onclick: () => playSequence(scaleMidis(notes[i], id), { gap: 0.28 }) })))))));
 }
 
 /** The chords of a key as tappable chips with Roman numerals. */

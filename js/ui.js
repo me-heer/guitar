@@ -48,5 +48,7 @@ export function tabView(items, query) {
     show(id, new URLSearchParams());
   }, { label: 'Sections', cls: 'tabs' });
   show(current, query);
+  // A phone may not fit every tab: start with the open one in sight.
+  requestAnimationFrame(() => { bar.scrollLeft = bar.querySelector('[aria-pressed="true"]').offsetLeft - bar.offsetLeft - 40; });
   return h('div', { class: 'stack' }, bar, body);
 }

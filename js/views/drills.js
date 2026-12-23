@@ -168,7 +168,7 @@ const earQuestion = ({ prompt, play, options, correct, explain }) => ({
   prompt,
   onShow: play,
   render: ({ done }) => [
-    h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', onclick: play }, '▶ Play again')),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary play', onclick: play }, 'Play again')),
     answers(options, correct, done, explain),
   ],
 });
@@ -305,7 +305,8 @@ const statLine = (id) => {
   return d ? `${d.rounds} ${d.rounds === 1 ? 'round' : 'rounds'} · ${Math.round((d.correct / d.total) * 100)}% overall · best ${d.best}%` : 'Not tried yet';
 };
 
-function runDrill(drill) {
+/** `embedded` leaves out the link back to the drills list, for use inside a session. */
+export function runDrill(drill, { embedded = false } = {}) {
   const saved = store.state.settings.drillOpts?.[drill.id] ?? {};
   const opts = Object.fromEntries(drill.options.map((o) => [o.key, o.choices.some(([v]) => v === saved[o.key]) ? saved[o.key] : o.initial]));
   const root = h('div', { class: 'stack' });
@@ -358,7 +359,7 @@ function runDrill(drill) {
       h('p', null, percent >= 90 ? 'Solid. Try a harder setting next time.' : percent >= 70 ? 'Good. One more round tomorrow will lock it in.' : 'This one needs a few short rounds over the next days. That is normal.'),
       h('p', { class: 'legend' }, statLine(drill.id)),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', onclick: start }, 'Another round'),
-        h('button', { type: 'button', class: 'btn', onclick: intro }, 'Change settings'), h('a', { class: 'btn', href: '#/drills' }, 'All drills'))));
+        h('button', { type: 'button', class: 'btn', onclick: intro }, 'Change settings'), !embedded && h('a', { class: 'btn', href: '#/drills' }, 'All drills'))));
   }
 
   intro();

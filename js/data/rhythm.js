@@ -4,6 +4,8 @@ import { positions } from '../theory.js';
 // Slots: D = down-strum, U = up-strum, . = the hand moves but misses the strings,
 // x = muted “chuck”. A trailing ! is an accent. Eight slots = one bar of eighth notes.
 export const STRUM_PATTERNS = [
+  { id: 'ones', name: 'One strum a bar', level: 1, slots: 'D! . . . . . . .', say: 'ONE, two, three, four',
+    how: 'Strum on 1 and let it ring for the whole bar. Count the other three beats out loud.' },
   { id: 'downs4', name: 'Four downs', level: 1, slots: 'D . D . D . D .', say: 'down, down, down, down',
     how: 'One down-strum on every beat. Between beats your hand still comes back up; it just does not touch the strings.' },
   { id: 'downup', name: 'Down-up eighths', level: 1, slots: 'D U D U D U D U', say: 'down-up, down-up, down-up, down-up',
@@ -22,6 +24,8 @@ export const STRUM_PATTERNS = [
     how: 'On beats 2 and 4, relax your fretting hand so the strings are muted, and strum down: you get a dry “chk”, like a snare drum.' },
   { id: 'waltz', name: 'Waltz (3 beats)', level: 2, slots: 'D! . D U D U', say: 'DOWN, down-up, down-up',
     how: 'Three beats in a bar instead of four. Lean on beat 1.' },
+  { id: 'sixeight', name: 'Six-eight sway', level: 2, slots: 'D! D D D! D D', stepsPerBeat: 3, counts: ['1', '2', '3', '4', '5', '6'], allDown: true, say: 'ONE two three FOUR five six',
+    how: 'Two slow pulses, each split in three. All down-strums; lean on 1 and 4 and let the others be light.' },
   { id: 'shuffle', name: 'Blues shuffle', level: 3, slots: 'D! U D U D! U D U', swing: true, say: 'DAH-da, dah-da',
     how: 'Same down-up motion, but swung: each beat is long-short, like a heartbeat. The up-strum arrives late.' },
   { id: 'sixteen-all', name: 'Straight sixteenths', level: 3, stepsPerBeat: 4, slots: 'D U D U D U D U D U D U D U D U', say: '1 e & a, 2 e & a',
@@ -43,6 +47,7 @@ export const PROGRESSIONS = [
   { id: 'am-f-c-g', name: 'Am · F · C · G', bars: ['Am', 'F', 'C', 'G'] },
   { id: 'jazzy', name: 'Cmaj7 · Am7 · Dm7 · G7', bars: ['Cmaj7', 'Am7', 'Dm7', 'G7'] },
   { id: 'blues-a', name: '12-bar blues in A', bars: ['A7', 'A7', 'A7', 'A7', 'D7', 'D7', 'A7', 'A7', 'E7', 'D7', 'A7', 'E7'] },
+  { id: 'low-e', name: 'E5 (open strings 6, 5 and 4)', bars: ['E5'] },
   { id: 'e5-a5', name: 'E5 · A5 · D5 · A5 (open power chords)', bars: ['E5', 'A5', 'D5', 'A5'] },
   { id: 'power', name: 'G5 · C5 · D5 · C5 (movable power chords)', bars: ['G5', 'C5', 'D5', 'C5'] },
   { id: 'barre', name: 'F#m · Bm · E · A (two barre chords)', bars: ['F#m', 'Bm', 'E', 'A'] },

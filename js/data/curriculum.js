@@ -3,7 +3,7 @@
 // Routine blocks carry a share of the daily minutes; shares in a stage add up to 1.
 
 const block = (id, title, share, what, href, label) => ({ id, title, share, what, href, label });
-const WARM = (what = 'Tune first. Then the 1-2-3-4 exercise, slow and relaxed.') => block('warm', 'Tune and warm up', 0.12, what, '#/rhythm?tab=picking&ex=spider', 'Open the exercise');
+const WARM = (what = 'The 1-2-3-4 exercise, slow and relaxed. Keep every finger close to the strings.') => block('warm', 'Warm up', 0.12, what, '#/rhythm?tab=picking&ex=spider', 'Open the exercise');
 const LESSON = (share = 0.25) => block('lesson', 'Lesson', share, 'Do the next lesson. If there is none today, repeat the “play” steps of the last one.', '#/learn', 'Go to lessons');
 
 export const STAGES = [
@@ -12,7 +12,7 @@ export const STAGES = [
     goal: 'Tune the guitar, hold it and the pick well, read tab and chord boxes, and play Em and Am in time.',
     lessons: ['setup', 'posture', 'tab', 'em-am', 'beat', 'first-song', 'alphabet'],
     routine: [
-      block('warm', 'Tune and warm up', 0.15, 'Tune all six strings. Then pick each open string four times, slowly, with the click.', '#/gear?tab=tuner', 'Open the tuner'),
+      block('warm', 'Warm up', 0.15, 'Pick each open string four times, slowly, with the click.', '#/rhythm?tab=picking&ex=open-downs', 'Open the exercise'),
       LESSON(0.3),
       block('chords', 'Em and Am', 0.25, 'Hold each chord and pick its strings one by one until all ring. Then change slowly between them.', '#/chords?tab=changes&a=Em&b=Am', 'Open chord changes'),
       block('rhythm', 'Four downs with the click', 0.2, 'First, clap four beats. Once you know Em and Am, play two bars of each. Finish with the verse and chorus from Evening walk.', '#/rhythm?tab=strum&pattern=downs4&prog=em-am', 'Open the strum player'),
@@ -49,7 +49,7 @@ export const STAGES = [
     goal: 'The all-purpose strum, F and 7th chords, alternate picking, the major scale, and your first pentatonic shape.',
     lessons: ['faithful', 'alt-picking', 'f-sevenths', 'octaves', 'steps', 'pent1'],
     routine: [
-      WARM('Tune. Then the 1-2-3-4 exercise with alternate picking. Log your clean tempo.'),
+      WARM('The 1-2-3-4 exercise with alternate picking. Log your clean tempo.'),
       LESSON(0.2),
       block('picking', 'Picking and scale', 0.18, 'String-crossing drill, then A minor pentatonic shape 1 up and down with the click.', '#/rhythm?tab=picking&ex=pent1', 'Open picking exercises'),
       block('chords', 'Chord changes', 0.15, 'One-minute changes with C ↔ F (or Fmaj7) and one pair of 7th chords.', '#/chords?tab=changes&a=C&b=F', 'Open one-minute changes'),
@@ -70,7 +70,7 @@ export const STAGES = [
     goal: 'Movable power chords, palm muting, hammer-ons and pull-offs, the 12-bar blues, intervals, and how chords are built.',
     lessons: ['power', 'intervals', 'legato', 'blues', 'chord-building'],
     routine: [
-      WARM('Tune. 1-2-3-4 exercise, then hammer-ons and pull-offs through pentatonic shape 1.'),
+      WARM('The 1-2-3-4 exercise, then hammer-ons and pull-offs through pentatonic shape 1.'),
       LESSON(0.2),
       block('riffs', 'Power chords and riffs', 0.2, 'Palm-muted riff, then G5–C5–D5 with driving eighths. Use the crunch setting.', '#/rhythm?tab=picking&ex=rock-riff', 'Open riffs'),
       block('blues', '12-bar blues', 0.2, 'Play the 12 bars with shuffle strumming or the shuffle riff. Then improvise over it with shape 1.', '#/rhythm?tab=strum&pattern=shuffle&prog=blues-a', 'Open the blues loop'),
@@ -111,7 +111,7 @@ export const STAGES = [
     goal: 'All five pentatonic shapes in any key, the blues scale, bends, vibrato and sixteenth-note rhythm.',
     lessons: ['five-shapes', 'sixteenths', 'blues-scale', 'bends'],
     routine: [
-      WARM('Tune. 1-2-3-4 exercise, then five slow bends, checking each against its target note.'),
+      WARM('The 1-2-3-4 exercise, then five slow bends, checking each against its target note.'),
       LESSON(0.18),
       block('shapes', 'Pentatonic shapes', 0.22, 'This week’s shape up and down, then link it to the shape below it. Change key every other day.', '#/fretboard?tab=scales&scale=minorPentatonic&root=A', 'Open the shapes'),
       block('improv', 'Improvise', 0.23, 'Loop the 12-bar blues or Am–F–C–G. Short phrases, rests, one bend per phrase.', '#/rhythm?tab=strum&pattern=shuffle&prog=blues-a', 'Open a backing loop'),

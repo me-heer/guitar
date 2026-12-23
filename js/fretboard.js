@@ -6,7 +6,7 @@ import { midiAt, mod, pcOf, pretty } from './theory.js';
 
 const GAP = 30;
 const TOP = 20;
-const BOTTOM = 30;
+const BOTTOM = 40;
 const OPEN_W = 42;
 const EDGE = 14;
 const SINGLE_INLAYS = [3, 5, 7, 9, 15, 17, 19, 21];
@@ -56,15 +56,15 @@ export function fretboard({ from = 0, to = 12, onTap = null, sound = true, fretW
   const yOf = (string) => TOP + (5 - string) * GAP;
   const inRange = (fret) => (fret === 0 ? from === 0 : fret >= first && fret <= to);
 
-  const wood = h('rect', { class: 'fb-wood', x: left, y: TOP - 11, width: frets * fretW, height: 5 * GAP + 22, rx: 3 });
+  const wood = h('rect', { class: 'fb-wood', x: left, y: TOP - 15, width: frets * fretW, height: 5 * GAP + 30, rx: 3 });
   const wires = [];
   const numbers = [];
   const inlays = [];
   const hits = [];
   for (let fret = first; fret <= to; fret++) {
-    wires.push(h('line', { class: 'fb-fret', x1: left + (fret - first + 1) * fretW, x2: left + (fret - first + 1) * fretW, y1: TOP - 11, y2: TOP + 5 * GAP + 11 }));
+    wires.push(h('line', { class: 'fb-fret', x1: left + (fret - first + 1) * fretW, x2: left + (fret - first + 1) * fretW, y1: TOP - 15, y2: TOP + 5 * GAP + 15 }));
     const marked = SINGLE_INLAYS.includes(fret) || fret === 12;
-    numbers.push(h('text', { class: `fb-num${marked ? ' strong' : ''}`, x: xOf(fret), y: height - 9 }, fret));
+    numbers.push(h('text', { class: `fb-num${marked ? ' strong' : ''}`, x: xOf(fret), y: height - 6 }, fret));
     if (SINGLE_INLAYS.includes(fret)) inlays.push(h('circle', { class: 'fb-inlay', cx: xOf(fret), cy: TOP + 2.5 * GAP, r: 5.5 }));
     if (fret === 12) {
       inlays.push(h('circle', { class: 'fb-inlay', cx: xOf(fret), cy: TOP + 1.5 * GAP, r: 5.5 }));
@@ -81,9 +81,9 @@ export function fretboard({ from = 0, to = 12, onTap = null, sound = true, fretW
     }
   }
   const nut = from === 0
-    ? h('rect', { class: 'fb-nut', x: left - 4, y: TOP - 12, width: 6, height: 5 * GAP + 24, rx: 1.5 })
-    : h('line', { class: 'fb-fret', x1: left, x2: left, y1: TOP - 11, y2: TOP + 5 * GAP + 11 });
-  if (from === 0) numbers.push(h('text', { class: 'fb-num', x: xOf(0), y: height - 9 }, 'open'));
+    ? h('rect', { class: 'fb-nut', x: left - 4, y: TOP - 16, width: 6, height: 5 * GAP + 32, rx: 1.5 })
+    : h('line', { class: 'fb-fret', x1: left, x2: left, y1: TOP - 15, y2: TOP + 5 * GAP + 15 });
+  if (from === 0) numbers.push(h('text', { class: 'fb-num', x: xOf(0), y: height - 6 }, 'open'));
 
   const layer = h('g', { class: 'fb-marks' });
   const svg = h('svg', {

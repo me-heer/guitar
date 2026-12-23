@@ -14,7 +14,7 @@ export function chordDiagram(v, { notes = false } = {}) {
   const highest = Math.max(0, ...fretted);
   const base = highest <= 4 ? 1 : Math.min(...fretted);
   const rows = Math.max(4, highest - base + 1);
-  const width = X0 + 5 * DX + 18;
+  const width = 2 * X0 + 5 * DX;
   const height = Y0 + rows * DY + (notes ? 26 : 10);
   const rootPc = pcOf(v.root);
   const nameOf = namer(chordNotes(v.root, v.type));

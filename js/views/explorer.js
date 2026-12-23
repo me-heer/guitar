@@ -63,7 +63,7 @@ function playCells(fb, cells) {
   });
 }
 
-function scalesTab(query) {
+export function scalesTab(query) {
   const state = {
     scale: SCALES[query.get('scale')] ? query.get('scale') : 'minorPentatonic',
     pc: validRoot(query.get('root')) ?? 9,
@@ -111,8 +111,8 @@ function scalesTab(query) {
         fretChoice(state.frets, (v) => { state.frets = v; paint(); })),
       fb.el,
       h('div', { class: 'row' },
-        h('button', { type: 'button', class: 'btn primary', onclick: () => (position ? playCells(fb, position.cells) : playSequence(scaleMidis(root, state.scale, { down: true }), { gap: 0.3 })) },
-          position ? '▶ Play this position' : '▶ Play one octave'),
+        h('button', { type: 'button', class: 'btn primary play', onclick: () => (position ? playCells(fb, position.cells) : playSequence(scaleMidis(root, state.scale, { down: true }), { gap: 0.3 })) },
+          position ? 'Play this position' : 'Play one octave'),
         h('span', { class: 'legend' }, position ? 'Bright dots are the position; faint dots are the rest of the scale.' : 'Orange dots are the root. Pick a position to learn one shape at a time.')),
       h('section', { class: 'card stack' },
         h('h2', null, `${pretty(root)} ${def.name.toLowerCase()}`),
@@ -150,8 +150,8 @@ function chordsTab(query) {
       h('section', { class: 'card stack' },
         h('h2', null, `${pretty(chordName(root, state.type))} · ${def.name}`),
         h('p', null, 'Notes: ', h('strong', null, notes.map(pretty).join('  ')), ' · formula ', h('span', { class: 'mono' }, pretty(def.degrees.join('  ')))),
-        h('p', { class: 'legend' }, 'Any handful of these dots that you can reach is this chord. The orange dots are the root.'),
-        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', onclick: () => strum(chordMidis(root, state.type)) }, '▶ Hear it')),
+        h('p', { class: 'legend' }, 'Any handful of these dots that you can reach is this chord. The amber dots are the root.'),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary play', onclick: () => strum(chordMidis(root, state.type)) }, 'Hear it')),
         (open.length > 0 || moved.length > 0) && [h('h3', null, 'Ways to finger it'),
           h('div', { class: 'chord-row' }, open.map((v) => chordCard(v, { notes: true })), moved.map(({ v, label }) => chordCard(v, { notes: true, label })))]));
   };
@@ -183,8 +183,8 @@ function intervalsTab() {
         h('h2', null, `${iv.name}: ${iv.semitones} ${iv.semitones === 1 ? 'fret' : 'frets'}`),
         h('p', null, rich(`From **${pretty(rootName)}**, a ${iv.name.toLowerCase()} up is **${pretty(target)}**. As a scale number it is **${pretty(iv.degree)}**.`)),
         h('div', { class: 'row' },
-          h('button', { type: 'button', class: 'btn primary', onclick: () => playSequence([rootMidi, rootMidi + state.semis], { gap: 0.6 }) }, '▶ One after the other'),
-          h('button', { type: 'button', class: 'btn', onclick: () => strum([rootMidi, rootMidi + state.semis]) }, '▶ Together')),
+          h('button', { type: 'button', class: 'btn primary play', onclick: () => playSequence([rootMidi, rootMidi + state.semis], { gap: 0.6 }) }, 'One after the other'),
+          h('button', { type: 'button', class: 'btn play', onclick: () => strum([rootMidi, rootMidi + state.semis]) }, 'Together')),
         h('p', { class: 'legend' }, 'Labelled dots are exactly that interval above the root. Faint dots are the same note in other octaves.')));
   };
   paint();
@@ -232,9 +232,9 @@ function keysTab(query) {
         h('h3', null, 'With 7ths'), keyChords(key, 'major', true),
         h('h3', null, 'Common progressions in this key'),
         h('div', { class: 'row' }, PROGS.map(([name, idx]) => h('button', {
-          type: 'button', class: 'btn hear',
+          type: 'button', class: 'btn hear play',
           onclick: () => { const t = audioContext().currentTime + 0.05; idx.forEach((n, i) => strum(chordMidis(chords[n].root, chords[n].type), { when: t + i * 0.95, duration: 1.6 })); },
-        }, h('span', { 'aria-hidden': 'true' }, '▶ '), `${name}: ${idx.map((n) => pretty(chords[n].name)).join(' ')}`)))));
+        }, h('span', { 'aria-hidden': 'true' }, ''), `${name}: ${idx.map((n) => pretty(chords[n].name)).join(' ')}`)))));
   };
   paint();
   return wrap;

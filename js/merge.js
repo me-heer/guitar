@@ -34,6 +34,11 @@ const mergeDay = (a, b) => ({
 // Drill totals only add up on one browser, so keep the one with more rounds.
 const mergeDrill = (a, b) => ({ ...(b.rounds > a.rounds || (b.rounds === a.rounds && JSON.stringify(b) > JSON.stringify(a)) ? b : a), best: max(a.best, b.best) });
 
+const mergeSong = (a, b) => ({ plays: max(a.plays, b.plays), best: max(a.best, b.best), last: [a.last, b.last].filter(Boolean).sort().at(-1) });
+const newest = (older, newer) => ((older.day ?? '') > (newer.day ?? '') ? older : newer);
+/** For maps that only exist once they hold something. */
+const optional = (a, b, both) => (a || b ? mergeMaps(a, b, both) : undefined);
+
 function mergeRows(a, b) {
   const seen = new Set();
   return [...a, ...b].map((row) => JSON.stringify(canonical(row))).sort()
@@ -58,6 +63,9 @@ export function mergeProgress(a, b) {
     checks: mergeMaps(a.checks, b.checks, (x, y) => x || y),
     days: mergeMaps(a.days, b.days, mergeDay),
     drills: mergeMaps(a.drills, b.drills, mergeDrill),
+    songs: optional(a.songs, b.songs, mergeSong),
+    tempos: optional(older.tempos, newer.tempos, newest),
+    notes: optional(older.notes, newer.notes, (x, y) => y || x),
     records: {
       changes: mergeMaps(a.records?.changes, b.records?.changes, mergeRows),
       tempo: mergeMaps(a.records?.tempo, b.records?.tempo, mergeRows),

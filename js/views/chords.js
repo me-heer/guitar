@@ -7,6 +7,7 @@ import { bestOf, recordBest, store } from '../store.js';
 import { timer } from '../timer.js';
 import { CHORDS, FLAT_NAMES, SHARP_NAMES, TUNING, bestRoot, chordNotes, mod, pretty } from '../theory.js';
 import { page, rich, tabView } from '../ui.js';
+import { missingChords } from './songs.js';
 import { CHANGES, OPEN_CHORDS, OPEN_POWER_CHORDS, SHAPES, changeTip, chordByName, movable, rootFret, voicingMidis } from '../data/chords.js';
 
 const GROUPS = [
@@ -34,8 +35,8 @@ function libraryTab(query) {
         h('p', null, 'Notes: ', h('strong', null, chordNotes(v.root, v.type).map(pretty).join('  ')), ' · formula ', h('span', { class: 'mono' }, pretty(def.degrees.join('  ')))),
         h('ul', { class: 'tips' }, v.tips.map((tip) => h('li', null, tip))),
         h('div', { class: 'row' },
-          h('button', { type: 'button', class: 'btn primary', onclick: () => strum(voicingMidis(v)) }, '▶ Strum'),
-          h('button', { type: 'button', class: 'btn', onclick: () => playSequence(voicingMidis(v), { gap: 0.32, duration: 2 }) }, '▶ One string at a time')),
+          h('button', { type: 'button', class: 'btn primary play', onclick: () => strum(voicingMidis(v)) }, 'Strum'),
+          h('button', { type: 'button', class: 'btn play', onclick: () => playSequence(voicingMidis(v), { gap: 0.32, duration: 2 }) }, 'One string at a time')),
         related.length > 0 && h('div', { class: 'stack-s' }, h('h3', null, 'Changing from here'),
           related.map(({ pair, tip }) => {
             const other = pair.find((name) => name !== v.id);
@@ -56,11 +57,11 @@ function libraryTab(query) {
   };
   paint();
   return h('div', { class: 'stack' },
-    h('p', { class: 'legend' }, 'Chord boxes: left line is string 6 (thick). Numbers are fingers: 1 index, 2 middle, 3 ring, 4 pinky. ○ open, × not played. Orange is the root. Tap a chord to hear it.'),
+    h('p', { class: 'legend' }, 'Chord boxes: left line is string 6 (thick). Numbers are fingers: 1 index, 2 middle, 3 ring, 4 pinky. ○ open, × not played. The coloured dot is the root. Tap a chord to hear it.'),
     detail, grid);
 }
 
-function movableTab(query) {
+export function movableTab(query) {
   const state = { shape: SHAPES.some((s) => s.id === query.get('shape')) ? query.get('shape') : 'E', pc: 7 };
   const wrap = h('div', { class: 'stack' });
   const HOW = {
@@ -87,7 +88,7 @@ function movableTab(query) {
           h('h2', null, `${pretty(v.id)} at fret ${rootFret(root, shape.rootString)}`),
           h('p', null, rich(`${shape.name}. The root **${pretty(root)}** is on **string ${shape.rootString}, fret ${rootFret(root, shape.rootString)}**. Notes: ${chordNotes(root, shape.type).map(pretty).join(' ')}.`)),
           h('p', null, shape.type === '5' ? HOW[5] : shape.rootString === 6 ? HOW.barre6 : HOW.barre5),
-          h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', onclick: () => strum(voicingMidis(v)) }, '▶ Strum')))),
+          h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary play', onclick: () => strum(voicingMidis(v)) }, 'Strum')))),
       h('section', { class: 'card stack' },
         h('h3', null, `Where each root is on string ${shape.rootString}`),
         h('p', { class: 'legend' }, 'Slide the same shape to any of these frets. Tap one to move it.'),
@@ -102,10 +103,15 @@ function movableTab(query) {
 const CHANGE_CHOICES = [...ALL_OPEN.map((c) => c.id), 'Bm', 'F#m', 'B', 'C#m', 'Gm', 'G5', 'C5'];
 const pairKey = (a, b) => [a, b].sort().join('|');
 
-function changesTab(query) {
+/** The pair to open with: of the ones you have been taught, the slowest. A pair with no score comes first. */
+const weakestPair = () => CHANGES.map(({ pair }) => pair).filter((pair) => !missingChords({ chords: pair }).length)
+  .sort((x, y) => bestOf('changes', pairKey(...x), 'count') - bestOf('changes', pairKey(...y), 'count'))[0] ?? ['Em', 'Am'];
+
+export function changesTab(query) {
+  const [a, b] = weakestPair();
   const state = {
-    a: CHANGE_CHOICES.includes(query.get('a')) ? query.get('a') : 'Em',
-    b: CHANGE_CHOICES.includes(query.get('b')) ? query.get('b') : 'Am',
+    a: CHANGE_CHOICES.includes(query.get('a')) ? query.get('a') : a,
+    b: CHANGE_CHOICES.includes(query.get('b')) ? query.get('b') : b,
     phase: 'idle', left: 60, count: 20,
   };
   const wrap = h('div', { class: 'stack' });
@@ -150,11 +156,11 @@ function changesTab(query) {
     const busy = state.phase === 'count' || state.phase === 'run';
     mount(wrap,
       h('p', null, rich('Pick two chords. For **one minute**, change back and forth, strumming each chord once, and count every clean change. Then log the number and try to beat it tomorrow. **30** is enough for songs; **60** is fluent.')),
-      h('div', { class: 'controls' },
+      h('div', { class: 'changes' }, h('div', { class: 'stack' }, h('div', { class: 'controls' },
         select('From', options, state.a, (value) => { state.a = value; stop(); state.phase = 'idle'; paint(); }),
         select('To', options, state.b, (value) => { state.b = value; stop(); state.phase = 'idle'; paint(); })),
       h('div', { class: 'chord-row' }, chordCard(chordByName(state.a), { label: state.a }), chordCard(chordByName(state.b), { label: state.b })),
-      h('p', { class: 'feedback' }, h('strong', null, 'What to watch: '), changeTip(state.a, state.b)),
+      h('p', { class: 'feedback' }, h('strong', null, 'What to watch: '), changeTip(state.a, state.b))),
       h('section', { class: 'card stack center' },
         state.phase === 'score'
           ? [h('h2', null, 'Time. How many clean changes?'),
@@ -170,7 +176,7 @@ function changesTab(query) {
             h('p', { class: 'legend' }, state.phase === 'count' ? 'Get ready…' : state.phase === 'run' ? 'Change, strum, change, strum. Count the clean ones.' : best ? `Your best for this pair: ${best} changes.` : 'No score for this pair yet.'),
             h('div', { class: 'row center' }, busy
               ? h('button', { type: 'button', class: 'btn stop', onclick: () => { stop(); state.phase = 'idle'; paint(); } }, 'Cancel')
-              : h('button', { type: 'button', class: 'btn primary big', onclick: start }, '▶ Start one minute'))]),
+              : h('button', { type: 'button', class: 'btn primary big play', onclick: start }, 'Start one minute'))])),
       history.length > 0 && h('section', { class: 'card stack' },
         h('h3', null, `${pretty(state.a)} ↔ ${pretty(state.b)}: your last ${history.length} ${history.length === 1 ? 'score' : 'scores'}`),
         h('div', { class: 'bars' }, history.map((r) => h('div', { class: 'bars-col' },

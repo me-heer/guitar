@@ -9,6 +9,9 @@ const laptop = {
   checks: { '1:0': true },
   days: { '2026-12-14': { seconds: 900, blocks: { warm: true }, lessons: 1, drills: 0 }, '2026-12-15': { seconds: 1200, blocks: {}, lessons: 0, drills: 0 } },
   drills: { notes: { rounds: 5, correct: 40, total: 50, best: 80 } },
+  songs: { saints: { plays: 4, best: 92, last: '2026-12-14' } },
+  tempos: { 'tab:spider': { bpm: 58, feel: 'easy', day: '2026-12-13' }, 'song:saints': { bpm: 84, feel: 'hard', day: '2026-12-14' } },
+  notes: { '2026-12-14': 'Keep the thumb low' },
   records: { changes: {}, tempo: { pent1: [{ day: '2026-12-14', bpm: 70 }] } },
 };
 const phone = {
@@ -17,6 +20,9 @@ const phone = {
   checks: { '1:1': true },
   days: { '2026-12-15': { seconds: 300, blocks: { rhythm: true }, lessons: 1, drills: 2 }, '2026-12-16': { seconds: 60, blocks: {}, lessons: 0, drills: 0 } },
   drills: { notes: { rounds: 3, correct: 30, total: 30, best: 100 } },
+  songs: { saints: { plays: 2, best: 100, last: '2026-12-15' }, 'evening-walk': { plays: 1, best: 60, last: '2026-12-15' } },
+  tempos: { 'tab:spider': { bpm: 54, feel: 'right', day: '2026-12-15' } },
+  notes: { '2026-12-15': 'Am is nearly there' },
   records: { changes: { 'Em|Am': [{ day: '2026-12-15', count: 22 }] }, tempo: { pent1: [{ day: '2026-12-15', bpm: 68 }, { day: '2026-12-14', bpm: 70 }] } },
 };
 
@@ -32,6 +38,9 @@ test('syncing keeps practice from both browsers and the latest settings', () => 
   assert.deepEqual(merged.drills.notes, { rounds: 5, correct: 40, total: 50, best: 100 });
   assert.deepEqual(merged.records.tempo.pent1, [{ day: '2026-12-14', bpm: 70 }, { day: '2026-12-15', bpm: 68 }]);
   assert.deepEqual(merged.records.changes['Em|Am'], [{ day: '2026-12-15', count: 22 }]);
+  assert.deepEqual(merged.songs, { saints: { plays: 4, best: 100, last: '2026-12-15' }, 'evening-walk': { plays: 1, best: 60, last: '2026-12-15' } });
+  assert.deepEqual(merged.tempos, { 'tab:spider': { bpm: 54, feel: 'right', day: '2026-12-15' }, 'song:saints': { bpm: 84, feel: 'hard', day: '2026-12-14' } });
+  assert.deepEqual(merged.notes, { '2026-12-14': 'Keep the thumb low', '2026-12-15': 'Am is nearly there' });
 });
 
 test('browsers that sync in any order settle on the same progress', () => {

@@ -3,11 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1d1612">
+  <meta name="description" content="Learn electric guitar a few minutes a day: guided practice, songs with a band, lessons, tuner and tools. Free, no account.">
+  <meta name="theme-color" content="#8fd0bd">
   <title>Guitar Coach</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/app.css?v=3">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="assets/fonts/mona-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Set the finish before the first paint, so the page does not flash another colour.
+    try {
+      var s = (JSON.parse(localStorage.getItem('guitar-coach.v1')) || {}).settings || {}, t = s.theme || 'auto';
+      document.documentElement.dataset.finish = s.finish || 'surf';
+      document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+    } catch (e) { document.documentElement.dataset.finish = 'surf'; }
+  </script>
+  <link rel="stylesheet" href="css/app.css?v=4">
 </head>
 <body>
   <div id="app"></div>
